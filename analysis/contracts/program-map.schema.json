@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "program-map.schema.json",
+  "title": "ProgramMap",
+  "type": "object",
+  "required": ["root", "language", "modules", "facts", "inferences", "unverified"],
+  "properties": {
+    "root": {"type": "string"},
+    "language": {"type": "string"},
+    "modules": {"type": "array"},
+    "facts": {"type": "object"},
+    "inferences": {"type": "array", "items": {"type": "string"}},
+    "unverified": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "id": "dashboard/phase-8",
+  "type": "phase",
+  "path": "dashboard/, analysis/, security/, sandbox/, tests/",
+  "summary": "Diagnóstico accionable con grafo de programa, evidencia por hallazgo, verificaciones opt-in y cobertura explícita.",
+  "facts": [
+    "El grafo resuelve imports relativos, extensiones, index files y aliases de tsconfig/jsconfig; excluye entrypoints y rutas funcionales de la heurística de huérfanos.",
+    "Cada hallazgo de calidad, usabilidad, seguridad y mejora expone descripción, impacto, evidencia, origen y pasos de verificación en un drawer.",
+    "Los checks detectados se muestran como no ejecutados y pueden solicitarse individualmente; el endpoint exige confirmación y usa la copia descartable del sandbox.",
+    "La seguridad distingue scanner de código fuente, advisories/CVE y exposición runtime; las áreas sin fuente quedan como no evaluadas.",
+    "La escalabilidad muestra fan-in, fan-out, hotspots, imports no resueltos y benchmark de workload separado de la estructura.",
+    "La corrida real de Research registró 143 archivos fuente, 9 candidatos de calidad, 3 de usabilidad, 12 mejoras, 4 checks no ejecutados y 0 hallazgos de patrones de seguridad.",
+    "El dashboard permite limpiar el historial local sin tocar proyectos fuente y exportar una corrida como JSON, XML o Markdown con mejoras en modo manual_review."
+  ],
+  "limitations": [
+    "Los candidatos estáticos no son bugs confirmados; la confirmación depende de una reproducción o check ejecutado.",
+    "No se consultan advisories/CVE ni se prueba runtime, red, autenticación o autorización.",
+    "El sandbox local declara security_boundary=false mientras Docker no esté disponible.",
+    "La ejecución de comandos está limitada a una allowlist; scripts arbitrarios y benchmarks todavía requieren adaptadores específicos."
+  ],
+  "links": ["dashboard", "dashboard/frontend", "analysis", "security", "sandbox"],
+  "references": ["dashboard/phase-7-2", "dashboard/phase-7-1", "analysis", "security", "sandbox"],
+  "referenced_by": []
+}

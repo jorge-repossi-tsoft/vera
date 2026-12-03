@@ -1,0 +1,48 @@
+proposal_id: 7b0c3d8e-6d66-4e2d-bb28-8f1f6c21a902
+severity: medium
+what_was_tried: >
+  La Fase 7 creó un dashboard de lectura conectado a project-pilot. La ruta
+  está fija en dashboard/build_snapshot.py, la API solo expone GET y la UI no
+  tiene una acción para seleccionar un proyecto ni iniciar análisis.
+why_uncertain: >
+  Esta fase agregará entrada de rutas locales y ejecución de herramientas sobre
+  un proyecto indicado por la persona. Debe conservar límites de sandbox,
+  allowlist, timeout, sin red y sin efectos externos.
+options_considered:
+  - opcion: "Selector de carpeta + POST local + corrida segura por proyecto"
+    decision: recomendada
+    motivo: "Permite analizar una ruta local, separar corridas y reutilizar el sandbox existente."
+  - opcion: "Copiar manualmente el proyecto dentro de VERA"
+    decision: descartada_por_ahora
+    motivo: "Duplica datos y no resuelve la selección de comandos ni la identidad del proyecto."
+  - opcion: "Aceptar comandos libres"
+    decision: descartada
+    motivo: "Rompe la ejecución controlada; solo se permitirán comandos allowlisted."
+affected_nodes:
+  - "dashboard/"
+  - "dashboard/frontend/"
+  - "sandbox/"
+  - "analysis/"
+  - "security/"
+  - "improvements/"
+execution_plan:
+  - "Crear contrato de entrada con project_path, nombre opcional, exclusiones, timeout y comandos permitidos."
+  - "Validar rutas, symlinks, exclusiones y modo read_only antes de leer o copiar el proyecto."
+  - "Detectar inicialmente Python/pyproject.toml, Node/package.json y señales genéricas sin ejecutar comandos automáticamente."
+  - "Generalizar el snapshot para recibir un root externo y separar project_id, source_root y run_id."
+  - "Mantener los analizadores Python; si no aplican, registrar no aplicable o sin datos, no cero."
+  - "Agregar POST /api/analyses, consulta de estado y persistencia de resultados por proyecto."
+  - "Agregar botón Analizar proyecto, selección de ruta, stack detectado, progreso, error y acceso a la corrida."
+  - "Agregar tests de rutas inválidas, aislamiento, allowlist, timeout, proyecto fixture y no sobrescritura del piloto."
+acceptance_criteria:
+  - "Se puede iniciar una corrida desde el botón Analizar proyecto indicando una carpeta local."
+  - "La corrida conserva project_id, source_root, stack, configuración, timestamps y limitaciones."
+  - "El modo predeterminado no modifica el proyecto analizado."
+  - "Los comandos son allowlisted, sin shell libre, con timeout y límite de salida."
+  - "Los analizadores no aplicables se muestran explícitamente como no aplicables o sin datos."
+  - "Las corridas reales no sobrescriben las del piloto y todos los resultados tienen trazabilidad."
+  - "La suite existente y los tests nuevos pasan."
+risks_and_limits:
+  - "El sandbox actual usa process-copy y declara security_boundary=false porque Docker no está disponible."
+  - "La detección inicial no garantiza soporte completo de todos los lenguajes."
+  - "Jira, commits, parches y despliegues quedan fuera de esta tarea."

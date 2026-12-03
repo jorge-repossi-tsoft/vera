@@ -1,0 +1,23 @@
+{
+  "version": "0.1.0",
+  "categories": [
+    {"id": "functional", "label": "Funcionalidad rota"},
+    {"id": "security", "label": "Seguridad"},
+    {"id": "dependency-vulnerability", "label": "Vulnerabilidad de dependencia"},
+    {"id": "performance", "label": "Rendimiento"},
+    {"id": "scalability", "label": "Escalabilidad"},
+    {"id": "reliability", "label": "Confiabilidad o disponibilidad"},
+    {"id": "data-integrity", "label": "Datos e integridad"},
+    {"id": "configuration", "label": "Configuración o build"},
+    {"id": "maintainability", "label": "Mantenibilidad y calidad de código"},
+    {"id": "test-quality", "label": "Cobertura o calidad de tests"},
+    {"id": "contract", "label": "Documentación o contrato incorrecto"}
+  ],
+  "severities": [
+    {"id": "low", "description": "Impacto limitado o evidencia incompleta"},
+    {"id": "medium", "description": "Problema reproducible con impacto acotado"},
+    {"id": "high", "description": "Impacto importante o riesgo de regresión"},
+    {"id": "critical", "description": "Impacto severo, exposición amplia o bloqueo principal"}
+  ],
+  "confidences": ["low", "medium", "high"]
+}

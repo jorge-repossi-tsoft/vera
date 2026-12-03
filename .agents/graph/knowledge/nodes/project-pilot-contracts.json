@@ -1,0 +1,10 @@
+{
+  "id": "project-pilot/contracts",
+  "community": "community/project-pilot",
+  "references": ["project-pilot/phase-0"],
+  "referenced_by": ["project-pilot", "project-pilot/phase-0"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Cinco contratos JSON definidos y parseados"
+  }
+}

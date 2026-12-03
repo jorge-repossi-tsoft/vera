@@ -1,0 +1,39 @@
+proposal_id: 8d5d4f35-5f7c-4c47-9f91-0cb5bb5d12a4
+severity: medium
+what_was_tried: >
+  Se leyó prepare.md completo, se comprobó que el repositorio todavía no tiene
+  código de aplicación y se consultaron GRAPH.md, knowledge/index.json,
+  progress.md, tasks.md, los roles y policy.yml. La base está en estado
+  greenfield y el conocimiento todavía está vacío.
+why_uncertain: >
+  La Fase 0 requiere crear archivos de código y seleccionar el primer stack del
+  proyecto piloto. Se propone Python 3.12 con pytest y una aplicación local
+  pequeña porque prepare.md lo presenta como stack inicial, pero todavía no
+  existe una decisión humana sobre el dominio exacto ni sobre si se debe usar
+  SQLite desde esta primera fase. La creación de archivos es reversible, pero
+  está clasificada como medium por policy.yml y necesita aprobación.
+options_considered:
+  - opción: "Python 3.12 + pytest + aplicación local determinística"
+    decisión: recomendada
+    motivo: "Coincide con el stack propuesto y permite validar contratos y bugs sin dependencias externas."
+  - opción: "FastAPI + pytest desde el inicio"
+    decisión: considerada
+    motivo: "Acerca el piloto al futuro dashboard/API, pero agrega dependencias y superficie antes de validar el núcleo."
+  - opción: "Node.js/TypeScript"
+    decisión: descartada_por_ahora
+    motivo: "Es viable como adaptador posterior, pero no es el stack propuesto en el documento actual."
+affected_nodes:
+  - "prepare.md"
+  - "project-pilot/fase-0"
+  - "project-pilot/contracts"
+  - "project-pilot/tests"
+execution_plan:
+  - "Crear project-pilot/ como aplicación Python 3.12, con pyproject.toml y pytest."
+  - "Implementar un dominio pequeño y determinístico con tres bugs intencionales documentados: cálculo de total, validación de entrada y manejo de recurso inexistente."
+  - "Crear tests públicos de comportamiento normal y tests de aceptación que documenten el comportamiento esperado de cada caso."
+  - "Definir contratos JSON para análisis, hallazgo, reproducción, skill/agente y traza."
+  - "Definir las categorías iniciales de hallazgos y sus severidades: low, medium, high y critical."
+  - "Definir fórmulas iniciales para tasa de reproducción, tasa de falsos positivos, densidad de hallazgos, regresiones, cobertura del análisis, duración y costo."
+  - "Escribir criterios de aceptación verificables para cerrar la Fase 0."
+  - "Ejecutar pytest y validar que el piloto quede reproducible sin red ni secretos."
+  - "Actualizar el conocimiento GRAPH y registrar el resultado en history después de la aprobación."

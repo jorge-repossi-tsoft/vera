@@ -1,0 +1,22 @@
+{
+  "id": "dashboard/phase-12",
+  "type": "phase",
+  "path": "integrations/, dashboard/, dashboard/frontend/, analysis/, improvements/, sandbox/, tests/",
+  "summary": "Lectura controlada de GitHub/GitLab, comparación de referencias y diagnóstico vinculado a diffs.",
+  "facts": [
+    "GitHub y GitLab comparten un contrato de proveedor de solo lectura.",
+    "Los tokens se leen en backend desde variables VERA_GITHUB_TOKEN y VERA_GITLAB_TOKEN o el .env local, y nunca se devuelven al frontend.",
+    "El dashboard permite seleccionar proveedor, repositorio, referencia base y referencia objetivo.",
+    "Los archives se extraen a una carpeta temporal con límites de tamaño, cantidad de archivos y protección contra rutas inseguras.",
+    "El diff queda normalizado por archivo, hunk y línea, y los hallazgos se filtran al alcance de archivos modificados.",
+    "El asesor de Archivo grande propone separación según React/TypeScript, Python, Node/JavaScript u otros stacks sin aplicar cambios."
+  ],
+  "limitations": [
+    "No se ejecuta código remoto ni se activa IA automáticamente sobre repositorios privados.",
+    "La fase no realiza push, merge, commits, ramas, PR/MR ni comentarios.",
+    "Los repositorios grandes y los límites de rate del proveedor pueden bloquear la lectura y deben aparecer como error explícito."
+  ],
+  "links": ["integrations", "dashboard", "dashboard/frontend", "analysis", "improvements", "dashboard/phase-11"],
+  "references": ["dashboard/phase-11", "analysis", "improvements", "sandbox"],
+  "referenced_by": []
+}

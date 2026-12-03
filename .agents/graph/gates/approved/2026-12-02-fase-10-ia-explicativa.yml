@@ -1,0 +1,86 @@
+proposal_id: 6f2c9a1d-8e44-4a7b-9c12-5d3e6f7a8b90
+severity: critical
+what_was_tried: >
+  CodeLoom ya contiene una capa LLM opcional con proveedores Azure OpenAI y
+  Anthropic, dossier acotado, redaccion de secretos, validacion de evidencia,
+  revisor, presupuesto y degradacion segura. VERA ya produce un snapshot con
+  mapa del programa, hallazgos, runtime, checks y mejoras estaticas.
+why_uncertain: >
+  Integrar esta capa puede enviar extractos del codigo del proyecto analizado a
+  un proveedor externo. La redaccion de secretos es heuristica y la calidad de
+  las propuestas reales aun debe evaluarse sobre proyectos autorizados. La IA
+  tampoco puede confirmar por si sola un bug sin evidencia de ejecucion.
+options_considered:
+  - opcion: "Adaptar la capa LLM de CodeLoom dentro de VERA"
+    decision: recomendada
+    motivo: >
+      Reutiliza un mecanismo ya separado y probado con proveedor simulado,
+      manteniendo el scanner determinista y el runtime como fuentes de verdad.
+  - opcion: "Importar directamente C:/Telefonica/CodeLoom en tiempo de ejecucion"
+    decision: descartada
+    motivo: >
+      Crea acoplamiento entre repositorios, depende de rutas locales y mezcla
+      configuraciones, contratos y dependencias de dos aplicaciones.
+  - opcion: "Usar la IA para reemplazar el scanner y confirmar bugs"
+    decision: descartada
+    motivo: >
+      Un modelo puede interpretar y priorizar evidencia, pero no sustituye una
+      reproduccion observable ni una verificacion de seguridad ejecutada.
+affected_nodes:
+  - "dashboard/"
+  - "analysis/"
+  - "security/"
+  - "improvements/"
+  - "tests/"
+  - "CodeLoom/backend/app/llm/"
+execution_plan:
+  - >
+    Adaptar como paquete propio de VERA los modulos de proveedor, dossier,
+    prompts, modelos, guard, presupuesto, pipeline y adaptadores de CodeLoom;
+    no importar el repositorio hermano ni copiar archivos .env o credenciales.
+  - >
+    Construir un dossier limitado a archivos de codigo relevantes, grafo,
+    rutas, hallazgos, resultados de checks y runtime; excluir node_modules,
+    venv, builds, caches y secretos redactados.
+  - >
+    Ejecutar la etapa IA automaticamente dentro del analisis normal solo cuando
+    la configuracion del backend la habilite; no agregar boton ni toggle de IA
+    al dashboard. La configuracion debe permanecer apagada por defecto.
+  - >
+    Exigir que cada propuesta cite archivos presentes en el dossier y conservar
+    cambio concreto, motivo, evidencia, impacto, esfuerzo, confianza y pasos de
+    verificacion. Descartar propuestas sin evidencia o con contenido inseguro.
+  - >
+    Emitir progreso visible de preparacion, envio, generacion, revision y
+    degradacion sin mostrar el contenido fuente enviado al proveedor.
+  - >
+    Mostrar el modo IA, advertencias, consumo y lista de archivos enviados en
+    el informe; conservar las propuestas como pending-review y no aplicar
+    cambios al proyecto analizado.
+  - >
+    Probar proveedor simulado, ausencia de credenciales, respuesta invalida,
+    error de red, presupuesto excedido, secreto redactado y evidencia faltante;
+    validar despues el flujo real solo con un proyecto autorizado.
+acceptance_criteria:
+  - "Sin configuracion de IA, el analisis normal termina en modo static y no realiza llamadas externas."
+  - "Con IA habilitada y proveedor disponible, el snapshot registra modo, consumo, advertencias y archivos enviados sin registrar credenciales."
+  - "Las propuestas IA citan solamente archivos reales del dossier y contienen cambio, motivo, impacto, esfuerzo, confianza y verificacion."
+  - "Una falla del proveedor, JSON invalido, falta de clave o limite de presupuesto no rompe el analisis ni elimina los hallazgos estaticos/runtime."
+  - "El dashboard no agrega un boton de IA; muestra la etapa y el resultado como parte del analisis normal, con copy claro sobre el envio externo cuando corresponda."
+  - "Ninguna propuesta modifica automaticamente el proyecto analizado; queda disponible para revision y exportacion."
+  - "Los bugs siguen requiriendo evidencia de check, test, runtime o browser; la IA puede explicar/priorizar, pero no convertir una inferencia en bug confirmado."
+  - "La suite de VERA pasa y la integracion se prueba con un proveedor simulado sin red."
+risks_and_limits:
+  - >
+    La redaccion de secretos reduce el riesgo, pero no garantiza que todo dato
+    sensible sea detectado; la activacion debe ser una decision consciente del
+    operador y quedar registrada.
+  - >
+    El proveedor externo puede incurrir en costo, latencia o retencion de datos;
+    se requieren limites por corrida y por proceso, y una evaluacion autorizada.
+  - >
+    La calidad del modelo no esta garantizada por los tests del pipeline; las
+    primeras ejecuciones reales deben medirse y revisarse manualmente.
+  - >
+    El modelo no recibe herramientas ni permisos para ejecutar comandos; toda
+    ejecucion permanece en los adapters de runtime y sandbox de VERA.

@@ -1,0 +1,38 @@
+proposal_id: 0f6f3a21-9ad4-4b0f-8d89-7a0e2a7e5a31
+severity: medium
+what_was_tried: >
+  Se completaron las Fases 0 y 1. El proyecto piloto Python ya tiene contratos,
+  tests, comandos y un inventario persistente. Se consultaron prepare.md,
+  GRAPH.md, policy.yml y el estado actual del repositorio antes de proponer la
+  Fase 2.
+why_uncertain: >
+  La Fase 2 crea componentes que ejecutan comandos y procesos, por lo que debe
+  aplicar límites reales y no confiar solo en instrucciones del agente. El
+  repositorio todavía no define el runtime final del orquestador ni una imagen
+  Docker base. Se propone comenzar con un ejecutor local de allowlist y una
+  interfaz de sandbox preparada para Docker, documentando cualquier control no
+  disponible en el entorno.
+options_considered:
+  - opción: "Ejecutor Python con allowlist, timeout, límites y copia de trabajo"
+    decisión: recomendada
+    motivo: "Permite probar el contrato y los controles sin introducir IA ni depender primero del daemon de Docker."
+  - opción: "Docker obligatorio desde el primer commit"
+    decisión: considerada
+    motivo: "Aísla mejor los procesos, pero puede bloquear la validación si Docker no está disponible y mezcla infraestructura con el contrato."
+  - opción: "Terminal libre para el agente"
+    decisión: descartada
+    motivo: "Contradice prepare.md y elimina el control de comandos autorizados."
+affected_nodes:
+  - "prepare.md"
+  - "project-pilot/phase-1-inventory"
+  - "sandbox/"
+  - "tests/sandbox/"
+execution_plan:
+  - "Definir el contrato de ejecución: comando permitido, argumentos, directorio de trabajo, entorno permitido, timeout, límites y resultado."
+  - "Implementar un ejecutor sin terminal libre que solo acepte comandos de una allowlist explícita."
+  - "Ejecutar sobre una copia de trabajo descartable y bloquear acceso accidental a secretos y rutas fuera del workspace."
+  - "Aplicar timeout, captura de stdout/stderr, código de salida y límite de salida."
+  - "Crear una interfaz de backend de sandbox y un adaptador Docker cuando el runtime esté disponible."
+  - "Agregar tests de permisos, comandos rechazados, timeout, rutas inválidas, salida excesiva y ejecución correcta."
+  - "Probar el ejecutor con los tests del proyecto piloto, sin IA y sin red."
+  - "Registrar controles implementados, controles no disponibles y riesgos residuales."

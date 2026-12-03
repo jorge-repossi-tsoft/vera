@@ -1,0 +1,111 @@
+proposal_id: 2f7f3f40-3b34-4d47-9f0e-8c79d640e7a1
+severity: medium
+what_was_tried: >
+  Se completaron las Fases 0 a 6 y ya existen resultados reales del piloto:
+  inventario, ejecución aislada, seguridad, reproducción y clasificación de
+  bugs, métricas de mejora y escalabilidad, e inventario de skills y agentes.
+  También se revisó prepare.md y la skill impeccable para definir la dirección
+  de una interfaz de operación y diagnóstico.
+why_uncertain: >
+  La Fase 7 crea un almacén persistente y una aplicación web local nueva. Hay
+  que decidir el modelo de datos histórico, las fórmulas que se exponen, los
+  límites entre hechos e inferencias y una identidad visual específica del
+  producto antes de escribir código. No se deben mostrar tarjetas, porcentajes
+  o tendencias sin fuente, denominador, período y trazabilidad.
+options_considered:
+  - opcion: "SQLite + JSONL + API local de lectura + React/TypeScript"
+    decision: recomendada
+    motivo: >
+      Mantiene la persistencia alineada con prepare.md, conserva trazas
+      append-only y permite una interfaz visual operativa con secciones,
+      filtros y enlaces de evidencia. React/TypeScript se usará solo para la
+      superficie visual; el análisis y la orquestación siguen en Python.
+  - opcion: "Dashboard server-rendered dentro de Python"
+    decision: descartada_por_ahora
+    motivo: >
+      Reduce piezas, pero limita la interacción de exploración, los estados de
+      carga y la evolución visual que requiere el dashboard de diagnóstico.
+  - opcion: "Base de datos externa o servicio SaaS"
+    decision: descartada
+    motivo: >
+      Agrega dependencia y riesgo de exfiltración. El MVP debe funcionar local,
+      sin producción ni envío de resultados fuera de la máquina.
+  - opcion: "Gráficos decorativos o datos simulados"
+    decision: descartada
+    motivo: >
+      Contradice prepare.md: todo indicador debe tener fórmula, fuente, período
+      y evidencia; cuando no alcance la información se debe mostrar sin datos.
+affected_nodes:
+  - "prepare.md"
+  - "project-pilot/"
+  - "sandbox/"
+  - "security/"
+  - "analysis/"
+  - "improvements/"
+  - "capabilities/"
+  - "tests/"
+  - "dashboard/"
+execution_plan:
+  - >
+    Definir un esquema SQLite versionado para runs, métricas, hallazgos,
+    reproducciones, mejoras, skills, agentes, artefactos y referencias de
+    evidencia; usar identificadores de corrida y timestamps para conservar
+    histórico sin sobrescribir resultados.
+  - >
+    Implementar un ingestor determinístico que lea los reportes existentes y
+    normalice hechos, inferencias, recomendaciones, limitaciones y trazas en el
+    almacén, con validación de contratos y sin inventar registros ausentes.
+  - >
+    Exponer una API local de solo lectura para Home, errores, funcionalidades
+    rotas, bugs, seguridad, vulnerabilidades, escalabilidad, mejoras, skills,
+    agentes y evidencia/trazas, incluyendo fórmula, fuente, período, estado de
+    actualización y enlaces a artefactos.
+  - >
+    Construir una UI React/TypeScript con una dirección visual Operate: mesa de
+    investigación densa y clara, navegación por entidades reales, panel de
+    estado/riesgo/evidencia, tablas y gráficos con drill-down, filtros y
+    estados vacío, error y datos desactualizados.
+  - >
+    Reutilizar las capacidades instaladas pertinentes: impeccable para la
+    dirección visual y revisión, react-architecture para la estructura del
+    frontend, seo-accessibility para semántica y accesibilidad, y visualize
+    únicamente si una visualización interactiva mejora la lectura de relaciones
+    reales.
+  - >
+    Documentar tokens y decisiones visuales del dashboard; no copiar una
+    plantilla administrativa genérica. Reservar color para severidad/estado,
+    mantener contraste accesible y diseñar escritorio y pantallas menores.
+  - >
+    Agregar tests del esquema, ingestor, fórmulas, denominadores, filtros,
+    permisos de lectura y endpoints; verificar que cada indicador mostrado
+    pueda rastrearse hasta una fuente concreta.
+  - >
+    Ejecutar una corrida con los artefactos de las Fases 0 a 6, comparar las
+    cantidades del almacén con los reportes originales y registrar cualquier
+    dato no disponible como sin datos o limitación.
+  - >
+    Realizar revisión visual acotada en escritorio y pantalla menor, ejecutar el
+    detector mecánico de impeccable sobre la UI modificada y corregir los
+    hallazgos críticos antes de cerrar la fase.
+acceptance_criteria:
+  - "El almacén persiste al menos una corrida real de las Fases 0 a 6 y conserva su origen."
+  - "Los indicadores de Home tienen fórmula, fuente, período, denominador cuando aplica y fecha de actualización."
+  - "Home y cada sección requerida permiten llegar al hallazgo, archivo, función, test, comando o traza de origen."
+  - "No se muestran datos simulados ni porcentajes sin base; los casos insuficientes muestran sin datos y una explicación."
+  - "La UI funciona como aplicación local de lectura y no requiere credenciales externas ni acceso a producción."
+  - "La suite de backend, ingestor, API y frontend pasa; los contratos inválidos son rechazados."
+  - "La revisión visual confirma una interfaz específica del flujo de análisis, con estados responsive, accesibles y no genéricos."
+  - "El resultado deja historial GRAPH, nodo de knowledge y artefactos reproducibles."
+risks_and_limits:
+  - >
+    Los reportes actuales no tienen todavía un formato único de ejecución; el
+    ingestor debe conservar campos opcionales y distinguir ausencia de cero.
+  - >
+    El MVP no afirmará CVE ni vulnerabilidades externas sin una fuente de
+    advisories disponible.
+  - >
+    El dashboard no habilitará ejecución de comandos, escritura de código ni
+    creación automática de Jira; esas acciones quedan fuera de esta fase.
+  - >
+    La ausencia de Docker y de un conector Jira continuará visible como
+    limitación, no como una métrica de salud positiva.

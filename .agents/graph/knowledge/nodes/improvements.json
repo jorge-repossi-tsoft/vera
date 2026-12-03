@@ -1,0 +1,10 @@
+{
+  "id": "improvements",
+  "community": "community/improvements",
+  "references": ["improvements/phase-5"],
+  "referenced_by": ["project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Módulos de métricas, benchmarks y verificación creados"
+  }
+}

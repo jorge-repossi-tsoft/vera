@@ -1,0 +1,30 @@
+{
+  "id": "capabilities/phase-6",
+  "community": "community/capabilities",
+  "references": ["capabilities", "project-pilot/phase-1-inventory", "improvements/phase-5"],
+  "referenced_by": ["capabilities", "project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Fase 6 verificada con 23 tests e inventario persistente"
+  },
+  "inventory": {
+    "skill_manifests": 60,
+    "unique_skill_names": 55,
+    "project_agent_roles": 3,
+    "executed_capabilities": 0
+  },
+  "gaps": {
+    "dashboard-visual": "covered",
+    "skills-agents-inventory": "covered",
+    "agent-governance": "covered",
+    "jira-integration": "partial",
+    "security-analysis": "missing",
+    "sandbox-execution": "missing",
+    "program-understanding": "missing"
+  },
+  "safety": {
+    "credentials_collected": false,
+    "manifests_executed": false,
+    "agents_activated": false
+  }
+}

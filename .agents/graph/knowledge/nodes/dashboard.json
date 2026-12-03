@@ -1,0 +1,12 @@
+{
+  "id": "dashboard",
+  "type": "component",
+  "path": "dashboard/",
+  "summary": "Almacén SQLite, snapshot y API local de lectura para métricas y evidencia.",
+  "facts": [
+    "Una corrida real persistida.",
+    "Diez métricas con fuente, fórmula y período.",
+    "La API expone /health y /api/dashboard."
+  ],
+  "links": ["dashboard/phase-7", "project-pilot", "analysis", "security", "improvements", "capabilities"]
+}

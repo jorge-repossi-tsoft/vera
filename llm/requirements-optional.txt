@@ -1,0 +1,3 @@
+# Instalar solo si se habilita un proveedor real.
+openai>=1.68,<2
+anthropic>=1.15,<2

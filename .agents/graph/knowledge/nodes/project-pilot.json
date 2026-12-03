@@ -1,0 +1,22 @@
+{
+  "id": "project-pilot",
+  "community": "community/project-pilot",
+  "references": [
+    "project-pilot/README.md",
+    "project-pilot/phase-0",
+    "project-pilot/contracts",
+    "project-pilot/tests",
+    "project-pilot/config",
+    "project-pilot/phase-1-inventory",
+    "sandbox",
+    "security/phase-3",
+    "analysis/phase-4",
+    "improvements/phase-5",
+    "capabilities/phase-6"
+  ],
+  "referenced_by": [],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Proyecto piloto creado y verificado"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "dashboard/phase-9",
+  "type": "phase",
+  "path": "dashboard/, analysis/, security/, sandbox/, tests/",
+  "summary": "Ejecución real controlada, runtime HTTP observable y bugs funcionales derivados de tests reproducibles.",
+  "facts": [
+    "La detección de proyectos encuentra raíces anidadas de Python y Node en un monorepo y detecta sus comandos permitidos.",
+    "El análisis excluye dependencias vendorizadas, entornos virtuales, builds, caches y temporales antes de medir fuente y seguridad.",
+    "Los checks se ejecutan individualmente en una copia descartable, sin shell, con allowlist, timeout, límite de salida y entorno de usuario redirigido.",
+    "Los tests fallidos generan bugs reproducidos con identificador estable, archivo, evidencia y pasos de verificación; lint/build no se convierten en bugs funcionales.",
+    "TELMA produjo 2 bugs reproducibles: 45 tests backend con 43 pasados y 2 fallidos; frontend con 219 tests pasados y build exitoso.",
+    "FastAPI y Next fueron iniciados en copias descartables y respondieron HTTP antes de su detención controlada.",
+    "Las métricas de bugs y reproducción se recalculan al leer y al ejecutar para eliminar resultados obsoletos o duplicados."
+  ],
+  "limitations": [
+    "El runtime implementado verifica disponibilidad HTTP; todavía no automatiza flujos browser con Playwright.",
+    "El sandbox process-copy no es una frontera de seguridad fuerte; security_boundary=false mientras Docker no esté disponible.",
+    "No se consultan advisories externos ni se asignan CVEs en modo local."
+  ],
+  "links": ["dashboard", "dashboard/frontend", "dashboard/runtime_execution.py", "dashboard/check_execution.py", "sandbox"],
+  "references": ["dashboard/phase-8", "sandbox", "analysis", "security"],
+  "referenced_by": []
+}

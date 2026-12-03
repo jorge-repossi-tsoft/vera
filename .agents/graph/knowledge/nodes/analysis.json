@@ -1,0 +1,10 @@
+{
+  "id": "analysis",
+  "community": "community/analysis",
+  "references": ["analysis/phase-4"],
+  "referenced_by": ["project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Módulos de mapper, reproducción y clasificación creados"
+  }
+}

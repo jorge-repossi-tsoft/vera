@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-agent.schema.json",
+  "title": "SkillOrAgent",
+  "type": "object",
+  "required": ["name", "kind", "version", "capabilities", "permissions", "validated"],
+  "properties": {
+    "name": {"type": "string", "minLength": 1},
+    "kind": {"enum": ["skill", "agent"]},
+    "version": {"type": "string", "minLength": 1},
+    "location": {"type": ["string", "null"]},
+    "capabilities": {"type": "array", "items": {"type": "string"}},
+    "permissions": {"type": "array", "items": {"type": "string"}},
+    "validated": {"type": "boolean"},
+    "last_used_analysis_id": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

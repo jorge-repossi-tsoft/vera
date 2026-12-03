@@ -1,0 +1,40 @@
+proposal_id: 1a71c2c5-59e2-4df5-9cc3-1bcbf0d5a4f6
+severity: medium
+what_was_tried: >
+  Se completaron las Fases 0, 1 y 2. El piloto está inventariado y el sandbox
+  local ya valida allowlist, copias, entorno mínimo, timeouts y límites. Se
+  confirmó que Docker no está disponible, por lo que no se debe presentar el
+  fallback local como frontera de seguridad fuerte.
+why_uncertain: >
+  La Fase 3 agregará analizadores que pueden reportar secretos, patrones de
+  código y vulnerabilidades de dependencias. Hay que distinguir hallazgos
+  confirmados de sospechas, evitar enviar secretos al modelo y no depender de
+  red o de herramientas que no estén instaladas. La propuesta limita esta fase
+  a análisis local, normalización y evidencia; no aplica arreglos ni accede a
+  producción.
+options_considered:
+  - opción: "Analizadores locales determinísticos + normalizador propio"
+    decisión: recomendada
+    motivo: "Es reproducible, no requiere red y permite probar contratos y falsos positivos con fixtures controlados."
+  - opción: "Ejecutar todos los scanners externos disponibles"
+    decisión: considerada
+    motivo: "Puede aumentar cobertura, pero las herramientas y sus bases de datos no están garantizadas y deben quedar registradas."
+  - opción: "Enviar el repositorio completo al modelo para detectar riesgos"
+    decisión: descartada
+    motivo: "Contradice la minimización de secretos, la trazabilidad y la separación entre datos e instrucciones."
+affected_nodes:
+  - "prepare.md"
+  - "project-pilot/phase-1-inventory"
+  - "sandbox/phase-2"
+  - "security/"
+  - "tests/security/"
+execution_plan:
+  - "Definir el contrato normalizado de hallazgos de seguridad y vulnerabilidades."
+  - "Implementar un inventario local de dependencias y archivos de configuración relevantes."
+  - "Implementar detección determinística de secretos y credenciales con redacción en la salida."
+  - "Implementar reglas iniciales para comandos peligrosos, permisos inseguros, uso de archivos y validación de entradas."
+  - "Agregar adaptadores opcionales para scanners instalados, registrando versión, comando y disponibilidad."
+  - "Clasificar severidad y confianza sin presentar sospechas como confirmaciones."
+  - "Agregar fixtures seguros con falsos positivos y casos positivos conocidos."
+  - "Ejecutar el análisis sobre project-pilot y verificar que no modifique el repositorio ni exponga secretos."
+  - "Registrar herramientas ausentes, limitaciones y riesgo residual."

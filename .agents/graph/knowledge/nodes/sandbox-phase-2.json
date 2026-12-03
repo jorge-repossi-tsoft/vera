@@ -1,0 +1,26 @@
+{
+  "id": "sandbox/phase-2",
+  "community": "community/sandbox",
+  "references": ["sandbox", "project-pilot/phase-1-inventory"],
+  "referenced_by": ["sandbox", "project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Fase 2 verificada con 10 tests del sandbox y ejecución del piloto"
+  },
+  "controls": {
+    "allowlist": true,
+    "shell": false,
+    "copy_workspace": true,
+    "minimal_environment": true,
+    "timeout": true,
+    "output_limit": true,
+    "docker_available": false,
+    "security_boundary": false
+  },
+  "verification": {
+    "sandbox_tests_passed": 10,
+    "pilot_tests_passed": 3,
+    "pilot_tests_xfailed": 3,
+    "pilot_return_code": 0
+  }
+}

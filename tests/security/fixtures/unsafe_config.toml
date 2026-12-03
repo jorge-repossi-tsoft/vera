@@ -1,0 +1,3 @@
+DEBUG = true
+verify = false
+allow_origins = ["*"]

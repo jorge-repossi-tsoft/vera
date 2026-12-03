@@ -1,0 +1,15 @@
+{
+  "id": "project-pilot/phase-0",
+  "community": "community/project-pilot",
+  "references": [
+    "project-pilot/contracts",
+    "project-pilot/config",
+    "project-pilot/tests",
+    "project-pilot/phase-1-inventory"
+  ],
+  "referenced_by": ["project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Criterios de aceptación de la Fase 0 completados"
+  }
+}

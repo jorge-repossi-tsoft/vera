@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "classification.schema.json",
+  "title": "ClassificationReport",
+  "type": "object",
+  "required": ["classifications", "facts", "inferences", "unverified"],
+  "properties": {
+    "classifications": {"type": "array"},
+    "facts": {"type": "array", "items": {"type": "string"}},
+    "inferences": {"type": "array", "items": {"type": "string"}},
+    "unverified": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

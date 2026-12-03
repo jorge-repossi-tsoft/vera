@@ -1,0 +1,39 @@
+proposal_id: 4f5e6d7c-8b9a-4c01-a2d3-e4f506172839
+severity: medium
+what_was_tried: >
+  Se completaron las Fases 0 a 3. El piloto está inventariado, puede ejecutarse
+  mediante el sandbox local y cuenta con análisis local de seguridad. Se
+  consultaron prepare.md, el knowledge graph y los historiales anteriores.
+why_uncertain: >
+  La Fase 4 debe producir un mapa entendible del programa y reproducir los
+  defectos sin confundir evidencia con inferencias. También debe clasificar
+  bugs de manera estable y conservar la relación entre hallazgo, archivo,
+  función, test y resultado. Se propone comenzar con análisis estático y
+  reproducciones declarativas del piloto, sin aplicar arreglos ni introducir IA.
+options_considered:
+  - opción: "Analizador estático Python + reproducciones declarativas mediante sandbox"
+    decisión: recomendada
+    motivo: "Es reproducible, verificable y suficiente para los tres bugs conocidos del piloto."
+  - opción: "Construir un grafo completo de llamadas desde el primer día"
+    decisión: considerada
+    motivo: "Aporta más detalle, pero requiere parser semántico y aumenta el alcance de la fase."
+  - opción: "Permitir que el modelo clasifique sin reglas ni evidencia"
+    decisión: descartada
+    motivo: "Contradice la trazabilidad y permitiría presentar inferencias como hechos."
+affected_nodes:
+  - "prepare.md"
+  - "project-pilot/phase-1-inventory"
+  - "sandbox/phase-2"
+  - "security/phase-3"
+  - "analysis/"
+  - "tests/analysis/"
+execution_plan:
+  - "Definir contratos para mapa de programa, reproducción y clasificación de bugs."
+  - "Extraer módulos, clases, funciones, imports y puntos de entrada del código Python."
+  - "Registrar hechos observados, inferencias y elementos no comprobados por separado."
+  - "Definir una taxonomía estable con categoría principal, etiquetas, severidad, confianza y estado."
+  - "Crear reproducciones para BUG-001, BUG-002 y BUG-003 usando el sandbox y tests controlados."
+  - "Relacionar cada bug con archivo, línea, función, test, resultado esperado y resultado real."
+  - "Agregar tests de clasificación, mapa, reproducción y casos no reproducibles."
+  - "Ejecutar el análisis sobre project-pilot sin modificar su código."
+  - "Registrar limitaciones, falsos positivos y riesgos residuales."

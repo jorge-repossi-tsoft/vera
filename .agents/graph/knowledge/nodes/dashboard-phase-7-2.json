@@ -1,0 +1,22 @@
+{
+  "id": "dashboard/phase-7-2",
+  "type": "phase",
+  "path": "dashboard/, analysis/, security/",
+  "summary": "Analisis profundo estatico de proyectos web y Python con dashboard comprensible y limites explicitos.",
+  "facts": [
+    "Se excluyen .next, node_modules, caches, dist, build y sourcemaps del analisis de fuente.",
+    "WebMapper detecta archivos JS/TS, rutas Next.js, endpoints API, imports, exports y scripts sin ejecutarlos.",
+    "QualityAnalyzer produce candidatos de deuda tecnica, archivos posiblemente huerfanos, accesibilidad y usabilidad.",
+    "La corrida real Research registro 143 archivos fuente, 25 rutas, 18 endpoints, 43 candidatos de calidad y 3 de usabilidad.",
+    "El dashboard diferencia bugs confirmados, candidatos heurÃ­sticos, advisories no consultados y benchmarks no evaluados."
+  ],
+  "limitations": [
+    "No se ejecutan tests, lint, typecheck ni build del proyecto analizado sin autorizacion y adaptador.",
+    "No se consulta una base CVE/advisories; cero hallazgos de codigo no equivale a cero vulnerabilidades.",
+    "Los candidatos de huerfanos y usabilidad requieren revision humana.",
+    "La escalabilidad medida es estructural; no representa capacidad de produccion sin benchmark."
+  ],
+  "links": ["dashboard", "dashboard/frontend", "analysis", "security", "improvements"],
+  "references": ["dashboard/phase-7-1", "analysis", "security", "improvements"],
+  "referenced_by": []
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "capability-inventory.schema.json",
+  "title": "CapabilityInventory",
+  "type": "object",
+  "required": ["skills", "agents", "gaps", "roots", "warnings"],
+  "properties": {
+    "skills": {"type": "array"},
+    "agents": {"type": "array"},
+    "gaps": {"type": "array"},
+    "roots": {"type": "array", "items": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

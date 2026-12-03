@@ -1,0 +1,64 @@
+{
+  "id": "project-pilot/phase-1-inventory",
+  "community": "community/project-pilot",
+  "references": [
+    "project-pilot/src/pilot_app",
+    "project-pilot/tests",
+    "project-pilot/contracts",
+    "project-pilot/config",
+    "project-pilot/README.md"
+  ],
+  "referenced_by": ["project-pilot", "project-pilot/phase-0"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Inventario de la Fase 1 completado"
+  },
+  "inventory": {
+    "language": "Python",
+    "python_requirement": ">=3.12,<3.15",
+    "python_verified": "3.14.3",
+    "package_name": "software-analysis-pilot",
+    "package_version": "0.1.0",
+    "runtime_dependencies": [],
+    "build_dependencies": ["setuptools>=68"],
+    "test_dependencies": ["pytest>=8,<9"],
+    "source_python_files": 4,
+    "source_modules": [
+      "pilot_app.__init__",
+      "pilot_app.orders",
+      "pilot_app.validation",
+      "pilot_app.catalog"
+    ],
+    "test_files": 2,
+    "contract_files": 5,
+    "configuration_files": 2,
+    "documentation_files": 2,
+    "entry_points": [],
+    "commands": [
+      "python -m pip install -e \".[test]\"",
+      "python -m pytest"
+    ],
+    "test_result": {
+      "passed": 3,
+      "xfailed": 3,
+      "failed": 0,
+      "environment": "Python 3.14.3 / pytest 8.4.2"
+    },
+    "git": {
+      "root_repository": false,
+      "project_repository": false,
+      "history_available": false
+    },
+    "generated_excluded": [
+      ".venv/",
+      ".pytest_cache/",
+      "__pycache__/",
+      "*.egg-info/"
+    ],
+    "observations": [
+      "El proyecto es una librería pequeña; no tiene servidor ni comando de aplicación.",
+      "Los tres defectos conocidos están explícitos y cubiertos por tests xfail.",
+      "No se detectaron servicios externos, bases de datos ni configuración de secretos en el piloto."
+    ]
+  }
+}

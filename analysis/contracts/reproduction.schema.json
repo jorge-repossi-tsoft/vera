@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "analysis-reproduction.schema.json",
+  "title": "ReproductionReport",
+  "type": "object",
+  "required": ["reproductions", "all_reproduced", "limitations"],
+  "properties": {
+    "reproductions": {"type": "array"},
+    "all_reproduced": {"type": "boolean"},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,22 @@
+{
+  "id": "dashboard/phase-11",
+  "type": "phase",
+  "path": "dashboard/, sandbox/, tests/dashboard/, dashboard/frontend/",
+  "summary": "Detección y ejecución autorizada de benchmarks locales con métricas reales separadas de la escalabilidad estructural.",
+  "facts": [
+    "Node reconoce scripts benchmark, bench, perf y performance; Python reconoce benchmark.py, bench.py y performance.py.",
+    "La ejecución exige confirmación explícita y ocurre en una copia descartable mediante SandboxRunner.",
+    "La salida se considera cuantificable solo cuando emite VERA_BENCHMARK_JSON.",
+    "El resultado puede conservar throughput, errores, p50, p95, p99, memoria y resultados por tamaño.",
+    "El dashboard muestra estados no configurado, no ejecutado, bloqueado, medido y terminado sin métricas.",
+    "El Markdown incluye el estado y métricas de rendimiento; JSON y XML incluyen el snapshot completo."
+  ],
+  "limitations": [
+    "No se inventa un benchmark si el proyecto no declara uno.",
+    "Process-copy declara security_boundary=false; Docker sigue pendiente.",
+    "La ejecución de scripts con dependencias excluidas puede fallar de forma honesta si requiere node_modules o servicios externos."
+  ],
+  "links": ["dashboard", "sandbox", "dashboard/frontend", "dashboard/phase-10"],
+  "references": ["dashboard/phase-10", "sandbox", "analysis"],
+  "referenced_by": []
+}

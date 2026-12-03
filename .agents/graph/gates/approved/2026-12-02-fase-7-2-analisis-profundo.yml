@@ -1,0 +1,108 @@
+proposal_id: 5f0a44d8-4be3-4e11-9a6d-2b5f0e8b7d31
+severity: high
+what_was_tried: >
+  La Fase 7.1 permitió pasar proyectos por ruta o carpeta y generó corridas
+  separadas, pero la corrida de un proyecto Next.js mostró 5038 hallazgos por
+  leer bundles generados de .next/dev, no ejecutó tests, no produjo mejoras ni
+  métricas de escalabilidad y mezcló capabilities de la máquina con la salud
+  del proyecto.
+why_uncertain: >
+  Esta fase cambia las conclusiones que VERA presenta sobre un proyecto real y
+  agrega ejecución controlada de tests, análisis de JavaScript/TypeScript,
+  heurísticas de código huérfano y auditoría de usabilidad. Requiere límites
+  explícitos para distinguir observado, candidato, no evaluado e inferido, y no
+  debe afirmar CVE, bugs o capacidad productiva sin evidencia.
+options_considered:
+  - opcion: "Pipeline por capas con cobertura visible y resultados evidence-first"
+    decision: recomendada
+    motivo: >
+      Separa inventario, ejecución, seguridad, comprensión, calidad,
+      escalabilidad y usabilidad; cada salida conserva fuente, estado y nivel de
+      confianza.
+  - opcion: "Aumentar el scanner de regex para que revise más archivos"
+    decision: descartada
+    motivo: "Amplificaría falsos positivos en bundles, source maps y artefactos generados."
+  - opcion: "Mostrar cero cuando una comprobación no se ejecutó"
+    decision: descartada
+    motivo: "Confunde ausencia de evaluación con ausencia de problemas."
+  - opcion: "Consultar CVE y servicios externos automáticamente"
+    decision: descartada_por_ahora
+    motivo: "Requiere fuente de advisories, red autorizada y tratamiento separado de credenciales."
+affected_nodes:
+  - "dashboard/"
+  - "dashboard/frontend/"
+  - "analysis/"
+  - "security/"
+  - "improvements/"
+  - "sandbox/"
+  - "tests/"
+execution_plan:
+  - >
+    Redefinir estados y métricas para distinguir observado, confirmado,
+    candidato, no evaluado, no aplicable y sin datos; actualizar Home para
+    mostrar cobertura, limitaciones y qué se ejecutó antes de mostrar números.
+  - >
+    Corregir el inventario de archivos excluyendo .next, .turbo, coverage, out,
+    storybook-static, dist, build, node_modules, .venv, cachés y source maps;
+    registrar por separado archivos de fuente, generados, ignorados y motivo.
+  - >
+    Implementar mapa inicial de JavaScript/TypeScript/Next.js: rutas, páginas,
+    layouts, componentes, hooks, imports, exports, endpoints API, scripts y
+    tests detectados.
+  - >
+    Agregar ejecución opt-in de comandos detectados y allowlisted: test, lint,
+    typecheck y build cuando el stack y el adaptador sean compatibles; usar
+    sandbox, timeout, límite de salida, sin red por defecto y guardar stdout,
+    stderr, exit code y duración.
+  - >
+    Implementar detección de bugs basada en tests fallidos, errores de build,
+    contratos, rutas inaccesibles y hallazgos reproducibles; nunca llamar bug a
+    una heurística sin marcarla como candidato.
+  - >
+    Crear análisis de calidad y deuda técnica: funciones o exports huérfanos,
+    rutas sin consumidores, componentes sin uso, TODO/FIXME, duplicación,
+    complejidad, archivos grandes, imports sospechosos y código generado
+    incluido accidentalmente.
+  - >
+    Crear análisis de escalabilidad con tamaño del proyecto, archivos grandes,
+    dependencias, tamaño de bundles si existen, complejidad, hotspots, tiempo de
+    comandos y límites observados; separar mediciones de estimaciones.
+  - >
+    Crear análisis inicial de usabilidad y accesibilidad: rutas sin estados de
+    loading/error/empty, formularios sin labels, imágenes sin alt, headings,
+    links rotos, metadata y problemas de navegación; dejar claro qué requiere
+    navegador y qué solo es inferencia estática.
+  - >
+    Separar la sección de skills/agentes como “Capacidades de VERA” y mostrar
+    únicamente capabilities usadas, disponibles o no aplicables al proyecto.
+  - >
+    Reescribir Home y las secciones con lenguaje de diagnóstico: qué significa,
+    qué se revisó, qué falta y cuál es la acción sugerida. Renombrar CVE
+    verificadas a “Advisories/CVE consultadas” solo cuando exista una fuente.
+  - >
+    Agregar fixtures de un proyecto Next.js/TypeScript pequeño con un bug,
+    ruta huérfana, componente sin uso, TODO, error de accesibilidad y bundle
+    generado; validar el pipeline contra resultados conocidos.
+acceptance_criteria:
+  - "La corrida del proyecto Research no cuenta .next/dev ni source maps como código fuente ni genera miles de falsos positivos por bundles."
+  - "Home muestra cobertura, archivos analizados/ignorados, tests ejecutados y limitaciones antes de presentar conclusiones."
+  - "Un resultado no evaluado no aparece como cero y explica qué acción falta."
+  - "El pipeline detecta y lista rutas, endpoints, componentes, scripts y tests de un proyecto Next.js/TypeScript."
+  - "Los tests/lint/typecheck/build autorizados dejan evidencia de comando, duración, salida y código de retorno."
+  - "Se generan candidatos de código huérfano, deuda técnica, usabilidad y mejoras con archivo, línea o evidencia."
+  - "La sección de escalabilidad presenta mediciones reales y separa estimaciones de hechos."
+  - "Las capabilities de la máquina no se presentan como bugs, salud ni funcionalidades del proyecto."
+  - "La interfaz explica CVE, funcionalidades rotas, bugs, escalabilidad y mejoras en lenguaje entendible."
+  - "Los fixtures y la suite existente pasan, sin modificar el proyecto analizado ni habilitar efectos externos."
+risks_and_limits:
+  - >
+    La reproducción completa requiere adaptadores por lenguaje y framework; el
+    sistema debe mostrar cobertura parcial cuando no existan.
+  - >
+    La detección de código muerto o usabilidad es heurística y debe conservar
+    confianza y evidencia, no presentarse como certeza.
+  - >
+    CVE/advisories quedan sin afirmar hasta conectar una fuente autorizada.
+  - >
+    Docker continúa pendiente como frontera de seguridad fuerte; el sandbox
+    local no debe usarse para código hostil.

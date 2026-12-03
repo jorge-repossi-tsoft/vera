@@ -1,0 +1,18 @@
+{
+  "id": "dashboard/phase-7",
+  "type": "phase",
+  "path": "dashboard/",
+  "summary": "Fase 7 completada con SQLite, snapshot, API y frontend visual.",
+  "facts": [
+    "3 bugs reproducidos y clasificados.",
+    "0 hallazgos de seguridad en el piloto.",
+    "4 propuestas de mejora.",
+    "55 skills observadas y 3 roles de agentes."
+  ],
+  "limitations": [
+    "Una sola corrida no permite tendencia histórica.",
+    "No se consultan advisories CVE externos.",
+    "El navegador integrado no estuvo disponible en la sesión."
+  ],
+  "links": ["dashboard", "dashboard/frontend", "project-pilot/phase-1-inventory", "analysis/phase-4", "improvements/phase-5", "capabilities/phase-6"]
+}

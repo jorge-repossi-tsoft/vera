@@ -1,0 +1,23 @@
+proposal_id: 33d8a8ce-1a2e-4d1f-9466-0c2b5c5e31b2
+severity: medium
+approved_by: "human"
+what_was_tried: >
+  Se revisaron los estilos actuales y se identificaron DM Sans, Space Grotesk
+  y Barlow Condensed como familias usadas en el dashboard.
+why_uncertain: >
+  Cambiar todas las familias de texto modifica la presentación visible del
+  dashboard y puede afectar jerarquía, carga de fuente y legibilidad.
+options_considered:
+  - opción: "Usar Roboto como familia principal en toda la interfaz"
+    decisión: aprobada
+    motivo: "Es la tipografía solicitada explícitamente por el usuario."
+  - opción: "Mantener las familias existentes"
+    decisión: descartada
+    motivo: "No resuelve la preferencia visual expresada."
+affected_nodes:
+  - "dashboard/frontend/src/styles.css"
+  - "dashboard/frontend/dist"
+execution_plan:
+  - "Cargar Roboto y DM Mono desde Google Fonts."
+  - "Reemplazar DM Sans, Barlow Condensed y Space Grotesk en los estilos fuente."
+  - "Compilar el frontend y verificar una captura en escritorio."

@@ -1,0 +1,10 @@
+{
+  "id": "project-pilot/tests",
+  "community": "community/project-pilot",
+  "references": ["project-pilot/src/pilot_app", "project-pilot/phase-0"],
+  "referenced_by": ["project-pilot", "project-pilot/phase-0", "project-pilot/README.md"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Suite base ejecutada: 3 passed, 3 xfailed"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "dashboard/phase-10",
+  "type": "phase",
+  "path": "llm/, dashboard/, dashboard/frontend/, tests/llm/",
+  "summary": "Interpretación IA opcional y propuestas de mejora trazables sobre evidencia del snapshot.",
+  "facts": [
+    "La capa LLM de CodeLoom fue adaptada como paquete propio de VERA y no se importa desde el repositorio hermano.",
+    "La IA está apagada por defecto y se habilita con VERA_LLM_ENABLED=true en el backend.",
+    "El dossier selecciona archivos de código relevantes, excluye artefactos y redacta patrones comunes de secretos antes del envío.",
+    "Las propuestas deben citar archivos presentes en el dossier y conservan cambio, motivo, impacto, esfuerzo, confianza y verificación.",
+    "El pipeline admite Azure OpenAI, Anthropic y proveedor simulado; un fallo degrada al análisis estático.",
+    "El dashboard muestra modo, proveedor, llamadas, archivos enviados, propuestas y advertencias sin agregar un botón de IA.",
+    "La salida IA queda pendiente de revisión y nunca modifica automáticamente el proyecto ni convierte una inferencia en bug confirmado."
+  ],
+  "limitations": [
+    "La redacción de secretos es heurística y no garantiza privacidad completa.",
+    "La calidad real, costo y latencia del proveedor deben medirse con proyectos autorizados.",
+    "La verificación visual automática requiere una página conectada por CDP y no se ejecutó en esta sesión."
+  ],
+  "links": ["llm", "dashboard", "dashboard/frontend", "dashboard/phase-9", "improvements"],
+  "references": ["dashboard/phase-9", "analysis", "security", "improvements"],
+  "referenced_by": []
+}

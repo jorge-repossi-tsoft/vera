@@ -1,0 +1,38 @@
+proposal_id: 6e1f4a8c-3b72-4d90-a5c1-7f2e9b6d1043
+severity: medium
+what_was_tried: >
+  Se completaron las Fases 0 a 5 y se revisaron los recursos locales de skills,
+  agentes y plugins disponibles para la sesión. El proyecto ya tiene un
+  knowledge graph persistente y reglas GRAPH para registrar capacidades y
+  permisos.
+why_uncertain: >
+  La Fase 6 leerá recursos instalados en la máquina y creará un inventario
+  persistente. También puede proponer nuevas skills o agentes, pero no debe
+  activarlos ni modificar recursos instalados automáticamente. El inventario
+  debe separar capacidades observadas, permisos declarados y brechas inferidas.
+options_considered:
+  - opción: "Inventario local de manifests + matriz de capacidades y permisos"
+    decisión: recomendada
+    motivo: "Es reproducible y permite detectar brechas sin activar extensiones ni enviar datos externos."
+  - opción: "Ejecutar todas las skills instaladas para probarlas"
+    decisión: descartada_por_ahora
+    motivo: "Podría tener efectos laterales y excede el objetivo de inventario; primero hay que conocer permisos y contratos."
+  - opción: "Crear automáticamente skills/agentes faltantes"
+    decisión: descartada
+    motivo: "La creación requiere necesidad concreta, revisión humana, permisos mínimos y validación separada."
+affected_nodes:
+  - "prepare.md"
+  - "project-pilot/phase-1-inventory"
+  - "analysis/phase-4"
+  - "improvements/phase-5"
+  - "capabilities/"
+  - "tests/capabilities/"
+execution_plan:
+  - "Detectar manifests de skills, agentes y plugins en las ubicaciones configuradas para esta máquina."
+  - "Registrar nombre, versión, ubicación, capacidades, herramientas, permisos, entradas, salidas y validación disponible."
+  - "Normalizar skills y agentes en contratos JSON sin copiar instrucciones sensibles ni credenciales."
+  - "Comparar las capacidades requeridas por las Fases 0–5 con el inventario y marcar cubiertas, parciales y faltantes."
+  - "Identificar necesidades futuras de Jira, dashboard, seguridad, sandbox y análisis."
+  - "Generar propuestas de nuevas skills/agentes solo como artefactos en estado proposed."
+  - "Agregar tests de inventario, deduplicación, permisos mínimos y detección de brechas."
+  - "No activar, instalar, modificar ni ejecutar automáticamente ninguna skill o agente descubierto."

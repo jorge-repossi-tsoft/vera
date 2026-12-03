@@ -1,0 +1,151 @@
+{
+  "generated_at": "2026-12-01",
+  "mode": "manifest-read-only",
+  "summary": {
+    "skill_manifests": 60,
+    "unique_skill_names": 55,
+    "project_agent_roles": 3,
+    "executed_capabilities": 0,
+    "installed_or_connected_jira_connectors": 0
+  },
+  "roots_inspected": [
+    "C:/Users/jorge.repossi/.codex/skills",
+    "C:/Users/jorge.repossi/.agents/skills",
+    "C:/Users/jorge.repossi/.codex/plugins/cache",
+    ".agents/roles"
+  ],
+  "skills_observed_unique": [
+    "Presentations",
+    "Spreadsheets",
+    "apple-design",
+    "artifact-template-analytics-dashboard",
+    "artifact-template-business-review",
+    "artifact-template-design-report",
+    "artifact-template-experiment-analysis",
+    "artifact-template-financial-budget",
+    "artifact-template-investment-committee-memo",
+    "artifact-template-legal-memorandum",
+    "artifact-template-market-trends-report",
+    "artifact-template-minimal-letterhead",
+    "artifact-template-operating-calendar",
+    "artifact-template-operating-review",
+    "artifact-template-project-kickoff",
+    "artifact-template-project-tracker",
+    "artifact-template-sales-pipeline",
+    "artifact-template-simple-dark-mode",
+    "artifact-template-simple-light-mode",
+    "artifact-template-strategy-memorandum",
+    "artifact-template-system-design",
+    "artifact-template-team-alignment",
+    "artifact-template-three-statement-forecast",
+    "control-in-app-browser",
+    "create-pet",
+    "create-statusline",
+    "documents",
+    "excel-live-control",
+    "find-skills",
+    "graph",
+    "graph-ia",
+    "graph-init",
+    "imagegen",
+    "impeccable",
+    "maintain-space",
+    "manage-schedules",
+    "openai-docs",
+    "organize-space",
+    "pdf",
+    "pets",
+    "plugin-management",
+    "react-architecture",
+    "review-agent",
+    "seo-accessibility",
+    "sites",
+    "sites-building",
+    "sites-hosting",
+    "sites-remix",
+    "skill-creator",
+    "skill-installer",
+    "template-creator",
+    "template-ia",
+    "update-pet",
+    "visualize",
+    "write-page"
+  ],
+  "key_observed_versions": {
+    "impeccable": "4.5.2 in .codex; duplicate manifest without version in .agents",
+    "react-architecture": "1.1.0",
+    "graph-init": "3.1.0",
+    "documents": "26.909.61513",
+    "sites": "1.1.7"
+  },
+  "agents": [
+    {
+      "name": "planner",
+      "version": "project",
+      "source": ".agents/roles/registry.yml",
+      "permissions_observed": ["knowledge read", "history read", "pending write", "sessions read/write"]
+    },
+    {
+      "name": "executor",
+      "version": "project",
+      "source": ".agents/roles/registry.yml",
+      "permissions_observed": ["knowledge read/write", "history write", "approved read", "sessions read/write"]
+    },
+    {
+      "name": "reviewer",
+      "version": "project",
+      "source": ".agents/roles/registry.yml",
+      "permissions_observed": ["knowledge read", "history read", "pending read/write", "sessions read"]
+    }
+  ],
+  "gaps": [
+    {
+      "capability": "dashboard-visual",
+      "status": "covered",
+      "evidence": ["impeccable", "visualize", "react-architecture", "seo-accessibility"],
+      "action": "Reutilizar las skills visuales instaladas y documentar el diseño específico del producto."
+    },
+    {
+      "capability": "skills-agents-inventory",
+      "status": "covered",
+      "evidence": ["find-skills", "skill-installer"],
+      "action": "Mantener el inventario versionado y validarlo periódicamente."
+    },
+    {
+      "capability": "agent-governance",
+      "status": "covered",
+      "evidence": ["graph", "graph-ia", "template-ia", "planner", "executor", "reviewer"],
+      "action": "Usar GRAPH como gate y conservar el historial de capacidades."
+    },
+    {
+      "capability": "jira-integration",
+      "status": "partial",
+      "evidence": ["plugin-management"],
+      "action": "Instalar y conectar Atlassian MCP con OAuth antes de crear issues."
+    },
+    {
+      "capability": "security-analysis",
+      "status": "missing",
+      "evidence": [],
+      "action": "Crear o instalar una skill especializada y validarla con fixtures seguros."
+    },
+    {
+      "capability": "sandbox-execution",
+      "status": "missing",
+      "evidence": [],
+      "action": "Implementar adaptador Docker antes de ejecutar código no confiable."
+    },
+    {
+      "capability": "program-understanding",
+      "status": "missing",
+      "evidence": [],
+      "action": "Mantener el analizador local y evaluar una skill especializada cuando haya necesidad repetida."
+    }
+  ],
+  "warnings": [
+    "El inventario describe manifests y permisos declarados; no prueba la ejecución de cada capability.",
+    "No se encontraron credenciales de Jira; el conector Atlassian debe instalarse y conectarse aparte.",
+    "Los duplicados de una skill en distintos roots se conservan para trazabilidad.",
+    "No se instalaron, activaron ni ejecutaron skills o agentes durante esta fase."
+  ]
+}

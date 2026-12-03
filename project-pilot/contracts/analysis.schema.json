@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "analysis.schema.json",
+  "title": "Analysis",
+  "type": "object",
+  "required": ["analysis_id", "repository", "commit", "status", "started_at", "stages"],
+  "properties": {
+    "analysis_id": {"type": "string", "pattern": "^AN-[0-9]+$"},
+    "repository": {"type": "string", "minLength": 1},
+    "commit": {"type": "string", "minLength": 1},
+    "status": {"enum": ["running", "completed", "escalated", "failed"]},
+    "started_at": {"type": "string", "format": "date-time"},
+    "finished_at": {"type": ["string", "null"], "format": "date-time"},
+    "stages": {"type": "array", "items": {"type": "string"}},
+    "duration_ms": {"type": ["integer", "null"], "minimum": 0},
+    "cost_usd": {"type": ["number", "null"], "minimum": 0},
+    "tokens": {"type": "integer", "minimum": 0}
+  },
+  "additionalProperties": false
+}

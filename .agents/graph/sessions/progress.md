@@ -1,0 +1,169 @@
+# Progress
+
+## SesiÃ³n 2026-12-03 â€” acciones ejecutables y anÃ¡lisis remoto de ramas
+- Se identificÃ³ que el anÃ¡lisis remoto siempre devolvÃ­a `not_configured` para benchmarks porque no reutilizaba `detect_stack()` sobre el archive descargado.
+- El anÃ¡lisis remoto ahora detecta benchmarks declarados en `package.json` y scripts Python, y expone `benchmarks`, `checks`, servicios runtime, capacidades y agentes en el snapshot.
+- Los benchmarks remotos, checks y runtime se ejecutan solo con confirmaciÃ³n sobre una copia temporal descartable de la rama seleccionada.
+- La persistencia de acciones remotas se conectÃ³ a `remote-analysis.json`; los endpoints de checks, benchmarks, runtime y exportaciones ya pueden resolver corridas remotas, no solo SQLite.
+- Se agregÃ³ soporte de anÃ¡lisis de una sola rama. Comparar base/objetivo queda como opciÃ³n para obtener diff; una rama analiza la referencia completa y no exige base.
+- Se corrigieron ramas con `/` en el `run_id` remoto. Antes una rama como `feature/benchmark-test` generaba una URL invÃ¡lida y el frontend mostraba `Unexpected token '<'` al recibir HTML 404 en lugar de JSON.
+- Se validÃ³ el caso real GitLab `85357229 / feature/benchmark-test`: benchmark detectado y ejecutado con `status=completed`, `VERA_BENCHMARK_JSON` reportado y 3 resultados medidos.
+- El scanner de seguridad ahora inventarÃ­a dependencias de `package.json` como advisories `not_checked`; no se inventan CVE y la consulta de advisories sigue pendiente.
+- El Home incorpora un Centro de acciones: ejecutar verificaciones, probar runtime, medir benchmark y revisar mejoras, con cantidad pendiente, acciÃ³n directa y acceso al detalle.
+- Los estados vacÃ­os ahora explican la diferencia entre bug confirmado, flujo no evaluado, error no observado, capacidad instalada y agente disponible.
+- Se agregÃ³ manejo de respuestas no JSON en acciones del frontend para mostrar el HTTP real y no el mensaje crÃ­ptico `Unexpected token '<'`.
+- VerificaciÃ³n de esta sesiÃ³n: `56 passed, 3 xfailed`, `npm run build` del dashboard pasa, `compileall` pasa y `/health` responde `status=ok`.
+- IA: el backend de prueba se dejÃ³ iniciado con `VERA_LLM_ENABLED=true` en el proceso; no se persiste la variable en `.env` para no romper las pruebas que verifican el modo estÃ¡tico.
+- Pendiente honesto: integrar una fuente de advisories/CVE y automatizaciÃ³n browser; los bugs de lÃ³gica de negocio solo pueden confirmarse mediante tests, checks o flujos runtime reproducibles.
+
+> Este archivo es la memoria persistente entre sesiones (principio P).
+> Cada sesión de trabajo debe actualizar esto antes de cerrar — no confiar
+> en que el contexto de la conversación sobreviva.
+
+## Estado actual
+- Instalación: greenfield — árbol GRAPH existente, verificado el 2026-12-01
+- Indexación inicial: completa para `project-pilot/`, `sandbox/`, `security/` y `capabilities/`; el grafo contiene inventario y relaciones básicas
+- Reconciliación de historial (solo brownfield): n/a
+- Backlog activo: 2 placeholders de la plantilla
+- Última ejecución de `#run`: 2026-12-02 — `T-20261202-006`
+
+## Última sesión
+- Fecha: 2026-12-02
+- Qué se hizo:
+  - Se aprobó y ejecutó `T-20261202-010` para usar Roboto en el dashboard.
+  - Se reemplazaron DM Sans, Barlow Condensed y Space Grotesk en los estilos.
+  - Se mantuvo DM Mono para datos y representaciones técnicas.
+  - `npm run build` pasó y la captura desktop confirmó la carga visual.
+  - Se aprobó y ejecutó `T-20261202-007` para actualizar el README principal.
+  - Se incorporó el flujo de análisis de proyectos reales por ruta o carga.
+  - Se documentaron análisis profundo, grafo de imports, calidad, usabilidad,
+    verificaciones opt-in, runtime opt-in, exportación y limpieza.
+  - Se reforzó la separación entre hechos, candidatos heurísticos,
+    resultados no evaluados y propuestas.
+  - Se creó y aprobó la tarea `T-20261202-001` para reemplazar el README raíz.
+  - Se redactó una explicación sencilla de VERA, su arquitectura implementada,
+    el proyecto piloto, las ejecuciones disponibles y las limitaciones conocidas.
+  - El README distingue hechos, inferencias, datos no comprobados y propuestas.
+  - No se modificó código de producto ni se ejecutaron cambios sobre producción.
+
+## Sesión anterior
+- Fecha: 2026-12-01
+- Qué se hizo:
+  - Se leyó `prepare.md` y se determinó que corresponde ejecutar únicamente la Fase 0.
+  - Se revisaron las reglas GRAPH, los roles, la política de gates y el circuit breaker.
+  - Se registró la tarea `T-20261201-001`.
+  - Se creó la propuesta `8d5d4f35-5f7c-4c47-9f91-0cb5bb5d12a4` en `gates/pending/` y luego fue aprobada en `gates/approved/`.
+  - Se ejecutó `T-20261201-001` y se creó `project-pilot/` con aplicación Python, tests, contratos y métricas.
+  - Se verificaron 7 archivos JSON, se compiló `src/` y se ejecutó pytest.
+  - Se ejecutó `T-20261201-002` y se inventarió `project-pilot/`: 4 módulos Python, 2 tests, 5 contratos, 2 configuraciones y 0 dependencias runtime.
+  - Se registró la ausencia de repositorio Git local y se excluyeron del inventario funcional `.venv`, cachés, `__pycache__` y `egg-info`.
+  - Se actualizó el knowledge graph con el inventario de la Fase 1.
+  - Se registró `T-20261201-003` para la Fase 2 y se creó su propuesta en `gates/pending/`.
+  - Se aprobó y ejecutó `T-20261201-003`: se creó el ejecutor de sandbox con allowlist, copia descartable, entorno mínimo, timeout, límite de salida y `shell=False`.
+  - Se agregaron 7 tests del sandbox y se ejecutó el piloto dentro de una copia descartable.
+  - Se comprobó que Docker no está disponible en la máquina; el fallback local declara `security_boundary=false`.
+  - Se registró `T-20261201-004` para la Fase 3 y se creó su propuesta en `gates/pending/`.
+  - Se aprobó y ejecutó `T-20261201-004`: scanner local de secretos, patrones peligrosos, configuración y dependencias.
+  - Se añadieron fixtures, redacción de evidencia y normalización de hallazgos con severidad, confianza y estado.
+  - El análisis real de `project-pilot/` encontró 0 hallazgos, 14 archivos analizados, 8 excluidos y 2 dependencias inventariadas sin advisories.
+  - Se aprobó y ejecutó `T-20261201-005`: mapper AST, reproducciones mediante sandbox y clasificador versionado.
+  - La corrida completa encontró 6 archivos Python, 13 símbolos, reprodujo los 3 bugs y los clasificó como `functional`, `data-integrity` y `reliability`.
+  - Se registró `T-20261201-006` para la Fase 5 y se creó su propuesta en `gates/pending/`.
+  - Se aprobó y ejecutó `T-20261201-006`: métricas estáticas, benchmarks, propuestas y verificación de una mejora en copia temporal.
+  - La corrida completa midió 6 archivos Python, 79 líneas no vacías, entradas de benchmark 1/10/100 y 4 propuestas.
+  - La mejora de bajo riesgo pasó tests en copia, con código fuente original sin cambios.
+  - Se revisó la integración Jira en modo solo lectura y se dejó pendiente la propuesta para crear `JIRA_INTEGRATION.md`.
+  - Se registró `T-20261201-007` para la Fase 6: skills y agentes.
+  - Se aprobó y ejecutó `T-20261201-007`: inventario de manifests, roles y matriz de brechas.
+  - Se detectaron 60 manifests de skills, 55 nombres únicos y 3 roles GRAPH; ninguna capability fue ejecutada.
+  - Se persistió `capabilities/inventory.json` sin credenciales ni instrucciones completas de manifests.
+  - Se registró `T-20261201-008` para la Fase 7: almacén de métricas y dashboard visual.
+- Se preparó la propuesta `2f7f3f40-3b34-4d47-9f0e-8c79d640e7a1` en `gates/pending/` para la Fase 7, con SQLite, JSONL, API local de lectura y dashboard React/TypeScript trazable.
+- Se aprobó y ejecutó `T-20261201-008`: almacén SQLite, snapshot real, API local y dashboard Vite/React/TypeScript.
+- La corrida persistió 10 métricas, 3 bugs, 0 hallazgos de seguridad, 4 mejoras, 55 skills y 3 roles de agentes.
+- API y Vite respondieron `200`; `npm run build` pasó. El navegador integrado no estuvo disponible para abrir la pestaña automáticamente.
+- Tareas completadas:
+  - [x] `T-20261201-001` — Fase 0 completada; 3 tests pasan y 3 defectos intencionales quedan registrados como `xfail`.
+  - [x] `T-20261201-002` — inventario de `project-pilot/` completado.
+  - [x] `T-20261201-003` — sandbox local y controles de ejecución completados; Docker queda pendiente como frontera de seguridad fuerte.
+  - [x] `T-20261201-004` — análisis local de seguridad y vulnerabilidades completado con limitaciones documentadas.
+  - [x] `T-20261201-005` — comprensión, reproducción y clasificación completadas.
+  - [x] `T-20261201-006` — mejoras y escalabilidad analizadas; cambio aislado verificado.
+  - [x] `T-20261201-007` — inventario de skills/agentes y brechas completado.
+  - [x] `T-20261201-008` — almacén de métricas y dashboard visual completados.
+- Tareas pendientes que siguen en `tasks.md`:
+  - [ ] `<tarea 1>` y `<tarea 2>` — placeholders heredados de la plantilla
+- Por qué (si algo se cortó por circuit breaker, referenciar el evento en `graph/history/circuit-breaker-events.jsonl`):
+  - No se activó el circuit breaker. La instalación editable de la Fase 0 se detuvo tras quedar sin salida durante más de dos minutos; pytest ya estaba instalado y las verificaciones de las Fases 0–2 pasaron.
+
+## Próxima sesión debería
+- Ejecutar verificaciones opt-in sobre un proyecto seleccionado y conectar adaptadores de advisories/runtime antes de afirmar bugs confirmados o CVEs.
+
+## Notas adicionales
+- Se aprobó y ejecutó `T-20261202-008`: se adaptó la capa LLM de CodeLoom dentro de VERA como paquete propio `llm/`, sin importar el repositorio hermano ni copiar credenciales.
+- La IA queda apagada por defecto y se habilita solo con `VERA_LLM_ENABLED=true`; admite Azure OpenAI o Anthropic mediante variables del backend, con presupuesto por análisis y sin botón adicional en el dashboard.
+- El pipeline construye un dossier acotado y redactado, valida evidencia real, revisa propuestas, registra modo/proveedor/consumo/archivos enviados y degrada al análisis estático ante cualquier error.
+- El dashboard muestra el estado de interpretación IA y el informe Markdown incluye modo, proveedor, propuestas, archivos enviados y advertencias; las propuestas siguen pendientes de revisión y no modifican proyectos.
+- Verificación Fase 10: `39 passed, 3 xfailed` en la suite completa, `npm run build` del dashboard pasa y el smoke test con IA apagada no envía archivos ni realiza llamadas externas. El detector visual Impeccable no se ejecutó porque requiere una página conectada por CDP.
+- Se cargó el `.env` local de VERA sin imprimir valores; se mapearon los alias de CodeLoom (`LLM_API_KEY`, `LLM_PROVIDER`, `AZURE_OPENAI_*`, `AZURE_OPENAI_DEPLOYMENT`) y se instalaron los SDK opcionales.
+- Prueba real autorizada contra Azure OpenAI: el proveedor respondió y recibió un dossier de 16 archivos; una corrida quedó `llm-degraded` por formatos variables de la respuesta y luego se corrigió el guard para normalizar rutas con línea, evidencia textual, confianza cualitativa y verificaciones textuales.
+- Nueva prueba real: modo `llm`, proveedor `azure_openai`, 16 archivos enviados, sin advertencias; esa corrida no propuso cambios. La API quedó reiniciada en `127.0.0.1:8765` con IA habilitada para la prueba del usuario.
+- Verificación final actualizada: `40 passed, 3 xfailed`, build frontend correcto y `/health` responde `status=ok`.
+- Se corrigió el fallo reportado en la detección de rutas: `WebMapper` pasaba un `frozenset` directamente a `str.endswith`; ahora usa una tupla de sufijos y tiene regresión para `pages/index.tsx`. Verificación actualizada: `41 passed, 3 xfailed`; API reiniciada y `/health` responde `status=ok`.
+- Se registro, aprobó y ejecutó `T-20261202-004` para la Fase 8: diagnóstico accionable y comprensión del proyecto. Gate aprobado: `8c4c7b3d-8bde-4d53-9e7f-4a14d6f7c9a2`.
+- Se agregó un grafo de imports con aliases, extensiones, índices, entrypoints y confianza; la corrida real de Research ya no marca `src/screens/Oferta/index.ts` como huérfano.
+- Cada hallazgo de calidad, usabilidad, seguridad y mejora conserva descripción, impacto, evidencia, origen y verificación; la flecha abre un drawer de detalle.
+- Seguridad ahora separa scanner de código fuente completado, advisories/CVE no evaluados y exposición runtime no evaluada. El cero solo aplica al scanner ejecutado.
+- Se detectan checks permitidos y aparecen en Verificaciones; su ejecución requiere confirmación explícita y corre en una copia descartable con timeout, salida, código y duración trazables.
+- Escalabilidad agrega fan-in/fan-out, hotspots, imports no resueltos y benchmark separado. Skills y agentes muestran descripción, uso, permisos y estado.
+- La corrida real final de Research registró 143 archivos fuente, 9 candidatos de calidad, 3 de usabilidad, 12 mejoras, 7 candidatos de grafo, 4 checks no ejecutados, 0 hallazgos de patrones de seguridad y 3 áreas de seguridad no evaluadas.
+- Verificación Fase 8: `21 passed` en suites de análisis/dashboard/security/sandbox, `npm run build` pasa, detector Impeccable devuelve `[]`, API responde y la corrida real completó.
+- Se ejecutó `T-20261202-005`: el dashboard permite borrar snapshots/métricas/evidencia/uploads de VERA sin tocar proyectos fuente y descargar la corrida actual en JSON, XML o Markdown.
+- Los informes marcan `apply_mode: manual_review` y contienen mejoras con archivo, línea, impacto y verificación; no se presentan como parches ejecutables.
+- Verificación de exportación: los tres formatos responden con `Content-Disposition: attachment`; DELETE sin `confirm=true` responde `400` y no borra la corrida.
+- Se aprobo y ejecuto `T-20261202-003`: analisis profundo estatico y dashboard comprensible.
+- La corrida real de `Research` registro 143 archivos fuente, 2 carpetas generadas excluidas, 25 rutas, 18 endpoints, 0 hallazgos de seguridad de codigo fuente, 43 candidatos de calidad, 3 de usabilidad y 46 mejoras.
+- La reproduccion, tests, lint, typecheck, build y advisories/CVE quedan explicitamente como no evaluados o no consultados cuando corresponde.
+- El Home ya no presenta una tabla vacia de bugs reproducidos: muestra hallazgos que requieren atencion y separa capacidades de VERA del estado del proyecto.
+- Verificacion: `npm run build` pasa; `pytest` devuelve 28 passed y 3 xfailed; API y Vite responden 200; detector Impeccable sin hallazgos.
+- Fase 7.1 ejecutada: se agregó entrada por ruta y por botón de carpeta, upload seguro, detección inicial de stack y corridas separadas; la prueba end-to-end completó ambas modalidades.
+- La Fase 7.1 admite ruta local o carpeta seleccionada; el upload usa copia temporal y no expone la ruta absoluta del equipo.
+- Tarea completada: `T-20261202-002` — entrada y análisis inicial de proyectos reales.
+- El piloto usa Python compatible con 3.12–3.14 + pytest, sin red ni dependencias runtime externas.
+- La Fase 7 recomienda React/TypeScript para la UI y mantiene el análisis/orquestación en Python; la UI está en `dashboard/frontend/`.
+- Se registró `T-20261202-002` para la Fase 7.1: entrada y análisis de proyectos reales.
+- Se registró `T-20261202-003` para la Fase 7.2: análisis profundo y dashboard comprensible.
+- Se creó la propuesta `5f0a44d8-4be3-4e11-9a6d-2b5f0e8b7d31` en `gates/pending/`; todavía no se ejecutó.
+- Se creó la propuesta `7b0c3d8e-6d66-4e2d-bb28-8f1f6c21a902` en `gates/pending/`; queda pendiente de aprobación antes de implementar la entrada de proyectos reales.
+- Se registró `T-20261202-006` para la Fase 9: ejecución real, pruebas de runtime y bugs reproducibles.
+- Se preparó la propuesta `b6a2d7e4-3c91-4f20-9b8e-6d5a1c7f2e44` en `gates/pending/`; requiere aprobación humana antes de iniciar procesos del proyecto analizado.
+- La revisión del informe de TELMA confirmó que la Fase 9 es necesaria: el scanner incluyó `telma-backend/venv`, no detectó el monorepo anidado y no ejecutó backend, frontend, tests ni flujos browser.
+- Se aprobó y ejecutó `T-20261202-006`: Fase 9 de ejecución real, runtime y bugs reproducibles.
+- El detector ahora separa `telma-backend` y `telma-frontend`, excluye `venv`, `node_modules`, `.next`, `.tmp`, `reducto-out`, caches y builds, y conserva el alcance funcional dentro de `app`, `src`, `features`, `components` y rutas equivalentes.
+- La corrida real de TELMA analizó 210 archivos de fuente, excluyó 13 carpetas generadas, encontró 5 hallazgos de seguridad de código fuente, 70 candidatos de calidad, 3 de usabilidad, 4 checks y 2 servicios runtime.
+- Se ejecutaron 45 tests de backend: 43 pasaron y 2 fallaron reproduciblemente. VERA registró dos bugs funcionales estables: contrato de respuesta del asistente de centrales y reconstrucción de nombre de calle en CSV.
+- Se ejecutaron 219 tests del frontend: 45 suites pasaron; el build pasó; el lint falló por `components/buttons/CancelButton.tsx` (`@typescript-eslint/no-empty-object-type`). Ese fallo queda como evidencia de check, no como bug funcional.
+- Backend FastAPI y frontend Next se iniciaron en copias descartables, respondieron HTTP y fueron detenidos después de la observación. El proceso-copy declara `security_boundary=false` porque Docker no está disponible.
+- La métrica de bugs y reproducción se recalcula a partir de resultados reales; repetir checks reemplaza evidencia obsoleta y no duplica bugs. Los flujos browser interactivos quedan declarados como no evaluados: esta fase implementa readiness HTTP, no automatización Playwright.
+- Verificación final: `34 passed, 3 xfailed` en VERA; `npm run build` del dashboard pasa; detector Impeccable sin hallazgos regex en `dashboard/frontend/src`.
+- Se agregó progreso de análisis en vivo al modal: el backend publica fases, porcentaje, contador de etapas, mensaje actual y eventos recientes; el frontend los consulta cada 500 ms y muestra una bitácora legible sin exponer el contenido del código.
+- Validación del flujo de progreso: una corrida de `project-pilot/` produjo 10 eventos desde preparación hasta completado, con conteos reales de archivos fuente y archivos revisados por seguridad.
+- Se corrigió la generación de mejoras: los marcadores `TODO/FIXME/HACK/XXX` solo se detectan en comentarios, no en strings como `"Mostrar Todo: CTOs"`; las propuestas ahora incluyen cambio concreto, plan, motivo y verificación.
+- Nueva corrida de TELMA: el falso positivo de `telma-backend/app/main.py:415` desapareció; las propuestas restantes apuntan a comentarios reales y la suite completa de VERA queda en `35 passed, 3 xfailed`.
+- Se aprobó y ejecutó `T-20261202-009`: Fase 11 de benchmarks reales de rendimiento.
+- Se detectan benchmarks locales declarados por `npm run benchmark`, `npm run bench`, `npm run perf`, `npm run performance` y scripts Python `benchmark.py`, `bench.py` o `performance.py`.
+- La ejecución requiere confirmación explícita, usa una copia descartable del proyecto, timeout de 300 segundos y salida limitada; no usa producción ni red por defecto y declara `security_boundary=false` cuando corre con process-copy.
+- El resultado separa `not_configured`, `detected_not_executed`, `blocked`, `completed`, `completed_without_metrics`, `failed` y `timeout`. Solo una línea `VERA_BENCHMARK_JSON` del benchmark puede aportar throughput, errores, p50, p95, p99, memoria y resultados por tamaño.
+- El dashboard agregó una acción visible para ejecutar benchmarks y explica por qué no hay medición cuando el proyecto no declara uno; la sección separa escalabilidad estructural de rendimiento ejecutado.
+- El informe Markdown ahora incluye el estado, interpretación y métricas del benchmark; JSON y XML ya transportaban el snapshot completo.
+- Verificación Fase 11: `44 passed, 3 xfailed`, `npm run build` del dashboard pasa y la API fue reiniciada en `127.0.0.1:8765`.
+- Se aprobó y ejecutó `T-20261203-001`: Fase 12 de repositorios remotos y diffs accionables.
+- Se agregaron adaptadores GitHub/GitLab de solo lectura con tokens únicamente en backend, soporte de `.env` local, límites de respuesta y errores normalizados sin credenciales.
+- VERA puede listar repositorios autorizados, comparar referencias base/head, descargar un archive temporal, excluir dependencias/artefactos y analizar únicamente sin ejecutar código remoto.
+- Se agregó `RemoteView` al dashboard: conexión, repositorio, referencias, diff por archivo/hunk/línea, resumen y hallazgos vinculados a archivos modificados.
+- Se agregó `integrations/README.md` con scopes mínimos y configuración; `dashboard/data/remote-analysis.json` queda excluido de Git por contener evidencia potencialmente privada.
+- Se agregó el asesor de refactorización para `Archivo grande`: detecta React/TypeScript, Python, Node/JavaScript u otros stacks y muestra plan, archivos candidatos, criterio de separación, ejemplo ilustrativo y verificación sin aplicar cambios.
+- No se habilitaron push, merge, commits, ramas, PR/MR ni comentarios remotos. La etapa IA no se activa automáticamente sobre código remoto.
+- Verificación Fase 12: `53 passed, 3 xfailed`, `npm run build` del dashboard pasa, `/health` responde `status=ok` y los proveedores aparecen como `read_only`/`not_configured` sin tokens configurados.
+- Se reorganizó el modal inicial de análisis en tres fases: origen (carpeta, ruta o repositorio), configuración específica y lectura con logger/progreso. Las tres rutas conservan el nombre visible opcional; repositorio reutiliza GitHub/GitLab y permite base/head.
+- Se corrigió el caso de análisis remoto sin corridas locales: el frontend ahora detecta `/api/remote-analysis` cuando `/api/dashboard` devuelve 404 y abre el resultado remoto en lugar de mostrar un dashboard vacío. El backend seguía sano (`status=ok`, `runs=0`).

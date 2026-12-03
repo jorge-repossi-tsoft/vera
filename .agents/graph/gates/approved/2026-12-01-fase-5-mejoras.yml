@@ -1,0 +1,39 @@
+proposal_id: 5b3c7d91-2a44-4e8f-bc31-6d0a9f2e1748
+severity: medium
+what_was_tried: >
+  Se completaron las Fases 0 a 4. El piloto tiene inventario, sandbox local,
+  análisis de seguridad, mapa AST, reproducciones y clasificación de los tres
+  bugs conocidos. Se consultaron prepare.md, el knowledge graph y los
+  historiales persistentes.
+why_uncertain: >
+  La Fase 5 puede modificar código y necesita distinguir una mejora medida de
+  una recomendación hipotética. Se propone primero generar propuestas y
+  mediciones reproducibles, y solo aplicar cambios en una copia o rama aislada
+  después de verificar tests y regresiones. La escalabilidad del piloto no debe
+  presentarse como capacidad de producción.
+options_considered:
+  - opción: "Propuestas medibles + benchmarks determinísticos + cambios aislados"
+    decisión: recomendada
+    motivo: "Permite comparar antes/después y conservar evidencia sin alterar el piloto base."
+  - opción: "Refactorizar automáticamente todos los bugs conocidos"
+    decisión: considerada
+    motivo: "Podría acelerar la demo, pero mezcla corrección de bugs con mejoras y dificulta atribuir resultados."
+  - opción: "Estimar escalabilidad solo con complejidad estática"
+    decisión: descartada_como_única_medida
+    motivo: "La complejidad ayuda, pero no sustituye mediciones de tiempo, memoria y volumen."
+affected_nodes:
+  - "prepare.md"
+  - "project-pilot/phase-1-inventory"
+  - "analysis/phase-4"
+  - "sandbox/phase-2"
+  - "improvements/"
+  - "tests/improvements/"
+execution_plan:
+  - "Definir el contrato de propuesta de mejora con problema, beneficio, riesgo, esfuerzo, evidencia y verificación."
+  - "Crear benchmarks pequeños y determinísticos para las operaciones del piloto."
+  - "Medir tiempo y memoria cuando las herramientas estén disponibles, registrando entorno y tamaño de entrada."
+  - "Analizar complejidad, duplicación, acoplamiento y cobertura como señales, no como conclusiones automáticas."
+  - "Generar propuestas separadas para calidad, rendimiento, confiabilidad y escalabilidad."
+  - "Probar una mejora de bajo riesgo en una copia descartable, sin tocar los tests para ocultar defectos."
+  - "Ejecutar tests antes y después y registrar regresiones, límites y resultados."
+  - "Dejar sin aplicar las propuestas que no tengan evidencia suficiente."

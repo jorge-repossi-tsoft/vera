@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "trace.schema.json",
+  "title": "TraceEvent",
+  "type": "object",
+  "required": ["analysis_id", "stage", "timestamp", "tool", "result", "duration_ms"],
+  "properties": {
+    "analysis_id": {"type": "string"},
+    "stage": {"type": "string", "minLength": 1},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "tool": {"type": "string", "minLength": 1},
+    "input": {},
+    "result": {"type": "string"},
+    "tokens": {"type": "integer", "minimum": 0},
+    "duration_ms": {"type": "integer", "minimum": 0}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,10 @@
+{
+  "id": "capabilities",
+  "community": "community/capabilities",
+  "references": ["capabilities/phase-6"],
+  "referenced_by": ["project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Scanner de manifests y roles creado"
+  }
+}

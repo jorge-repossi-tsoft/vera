@@ -1,0 +1,58 @@
+{
+  "version": "0.1.0",
+  "metric_conventions": {
+    "percentages": "0-100",
+    "zero_denominator": null,
+    "rounding": "2 decimals"
+  },
+  "metrics": [
+    {
+      "id": "reproduction_rate",
+      "label": "Tasa de reproducción",
+      "formula": "reproducible_problems / attempted_problems * 100",
+      "numerator": "problemas reproducidos correctamente",
+      "denominator": "problemas sobre los que se intentó reproducir"
+    },
+    {
+      "id": "false_positive_rate",
+      "label": "Tasa de falsos positivos",
+      "formula": "false_positives / presented_findings * 100",
+      "numerator": "hallazgos presentados y luego rechazados",
+      "denominator": "hallazgos presentados como válidos"
+    },
+    {
+      "id": "finding_density",
+      "label": "Densidad de hallazgos",
+      "formula": "findings / analyzed_kloc",
+      "numerator": "hallazgos registrados",
+      "denominator": "miles de líneas analizadas"
+    },
+    {
+      "id": "regression_rate",
+      "label": "Tasa de regresiones",
+      "formula": "regressions / verification_runs * 100",
+      "numerator": "verificaciones con una regresión confirmada",
+      "denominator": "verificaciones ejecutadas"
+    },
+    {
+      "id": "analysis_coverage",
+      "label": "Cobertura del análisis",
+      "formula": "covered_files / eligible_files * 100",
+      "numerator": "archivos elegibles analizados correctamente",
+      "denominator": "archivos elegibles detectados en el inventario"
+    },
+    {
+      "id": "duration_ms",
+      "label": "Duración",
+      "formula": "finished_at - started_at",
+      "unit": "milliseconds"
+    },
+    {
+      "id": "cost_usd",
+      "label": "Costo",
+      "formula": "input_tokens * input_rate + output_tokens * output_rate",
+      "unit": "USD",
+      "note": "null si no se utilizó un modelo con costo o faltan sus tarifas"
+    }
+  ]
+}

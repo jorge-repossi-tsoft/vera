@@ -1,0 +1,10 @@
+{
+  "id": "security",
+  "community": "community/security",
+  "references": ["security/phase-3"],
+  "referenced_by": ["project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Scanner local de seguridad creado"
+  }
+}

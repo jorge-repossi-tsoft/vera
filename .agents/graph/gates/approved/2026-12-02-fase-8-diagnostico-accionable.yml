@@ -1,0 +1,104 @@
+proposal_id: 8c4c7b3d-8bde-4d53-9e7f-4a14d6f7c9a2
+severity: high
+what_was_tried: >
+  La Fase 7.2 ya excluye artefactos generados y agrega candidatos de calidad,
+  usabilidad y mejoras, pero la prueba real mostró que VERA todavía presenta
+  listas sin contexto, marca archivos como huerfanos sin resolver el grafo real,
+  no abre detalles, no ejecuta verificaciones del proyecto y mezcla inventario
+  de capacidades con diagnostico del producto.
+why_uncertain: >
+  Esta fase cambia el significado de los resultados que VERA comunica sobre
+  proyectos reales. Requiere resolver imports y entrypoints, ejecutar comandos
+  solo con autorizacion, exponer evidencia de codigo y separar sin hallazgos,
+  no evaluado, candidato y confirmado. No se puede afirmar seguridad ni bugs
+  reales con heuristicas estaticas aisladas.
+options_considered:
+  - opcion: "Pipeline evidence-first con grafo de programa, detalles y acciones verificables"
+    decision: recomendada
+    motivo: >
+      Mantiene Python como fuente de hechos, permite explicar cada hallazgo y
+      agrega un modelo de ejecucion y verificacion sin convertirlo en autoridad.
+  - opcion: "Agregar un modelo para que lea el proyecto completo sin mapa ni evidencia"
+    decision: descartada
+    motivo: >
+      Puede inventar relaciones, bugs o seguridad; no resuelve falsos positivos
+      ni permite reproducir una conclusion.
+  - opcion: "Seguir mostrando listas y numeros con mejores textos"
+    decision: descartada
+    motivo: "No crea trazabilidad, accion ni verificacion y conserva la confusion actual."
+affected_nodes:
+  - "dashboard/"
+  - "dashboard/frontend/"
+  - "analysis/"
+  - "security/"
+  - "improvements/"
+  - "sandbox/"
+  - "tests/"
+execution_plan:
+  - >
+    Limitar el analisis de huerfanos a roots funcionales como src, app, pages,
+    lib y components; ignorar .next, node_modules, dist, caches, sourcemaps y
+    configuraciones sin relacion funcional salvo que sean entrypoints.
+  - >
+    Resolver imports reales con extensiones, index files, aliases de tsconfig,
+    barrels, imports dinamicos, package exports, rutas y registros de plugins;
+    no marcar como huerfano sin excluir entrypoints y registrar confianza.
+  - >
+    Agregar un modelo de evidencia por hallazgo: archivo, linea, fragmento,
+    razon, impacto, recomendacion, confianza, referencias relacionadas y
+    comando de verificacion.
+  - >
+    Hacer funcional la flecha de cada fila con un panel de detalle y acciones:
+    copiar ruta, mostrar evidencia, abrir referencia local y crear una tarea
+    de correccion cuando el flujo lo permita.
+  - >
+    Separar seguridad estatica, dependencias/advisories, exposicion externa,
+    autenticacion, autorizacion y runtime. Mostrar no evaluado cuando no haya
+    fuente, red o adaptador; cero solo cuando la comprobacion se ejecuto.
+  - >
+    Agregar ejecucion opt-in de test, lint, typecheck y build detectados en
+    package.json o configuraciones compatibles, usando sandbox, timeout, sin
+    red por defecto y evidencia completa de stdout, stderr, exit code y tiempo.
+  - >
+    Incorporar detectores de candidatos de bug para errores de build, tests
+    fallidos, rutas inaccesibles, links rotos, promesas sin manejo, estados de
+    loading/error/empty ausentes y contratos inconsistentes; confirmar solo
+    mediante reproduccion.
+  - >
+    Mejorar usabilidad con contexto, snippet, impacto y correccion concreta;
+    agregar analisis de imagen solo como capability separada y declarada, no
+    fingir que una imagen fue analizada si el pipeline no la proceso.
+  - >
+    Reemplazar el inventario de skills/agentes por capacidades explicadas:
+    que hacen, cuando se usan, entradas, salidas, permisos, estado y limites.
+  - >
+    Redefinir escalabilidad para mostrar fan-in/fan-out, hotspots, archivos
+    grandes, rutas centrales, dependencias, bundle si existe y benchmarks
+    separados de estimaciones estructurales.
+  - >
+    Crear fixture Next.js/TypeScript con import alias, barrel, entrypoint,
+    archivo realmente huerfano, bug reproducible, accesibilidad, ruta rota y
+    artefactos generados; validar que cada resultado tenga detalle y accion.
+acceptance_criteria:
+  - "Un archivo dentro de src que sea entrypoint, barrel, plugin o referencia dinamica no se marca como huerfano sin evidencia y confianza explicitas."
+  - "Cada hallazgo de calidad, usabilidad, seguridad y mejora abre un detalle con razon, evidencia, impacto, recomendacion y verificacion."
+  - "Las flechas de las filas tienen una accion funcional y no son decorativas."
+  - "Cero significa comprobacion ejecutada sin hallazgos; no evaluado explica que falta para evaluar."
+  - "La corrida puede ejecutar comandos autorizados y conserva su salida, codigo de retorno y duracion."
+  - "Los bugs confirmados solo provienen de reproduccion o evidencia ejecutada; las heuristicas se muestran como candidatos."
+  - "Skills y agentes explican capacidades de VERA y no se mezclan con la salud del proyecto analizado."
+  - "Escalabilidad muestra estructura, hotspots y limites, separando hechos de estimaciones y benchmarks."
+  - "La suite existente y los fixtures nuevos pasan sin modificar el proyecto analizado ni enviar codigo fuera de la maquina."
+risks_and_limits:
+  - >
+    Resolver todo el comportamiento dinamico de JavaScript/TypeScript requiere
+    un parser o adaptadores y nunca sera completo con regex solamente.
+  - >
+    Ejecutar comandos reales puede ser riesgoso; requiere allowlist, sandbox,
+    timeout, limite de salida y autorizacion explicita.
+  - >
+    Un modelo puede mejorar explicaciones, pero debe recibir evidencia
+    normalizada y no reemplazar las comprobaciones deterministas.
+  - >
+    Analisis de red, runtime, CVE y ataques externos quedan no evaluados hasta
+    conectar fuentes y adaptadores autorizados.

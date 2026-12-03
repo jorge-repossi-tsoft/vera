@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reproduction.schema.json",
+  "title": "Reproduction",
+  "type": "object",
+  "required": ["finding_id", "command", "expected", "actual", "reproduced"],
+  "properties": {
+    "finding_id": {"type": "string"},
+    "command": {"type": "string", "minLength": 1},
+    "environment": {"type": "string"},
+    "input": {},
+    "expected": {"type": "string"},
+    "actual": {"type": "string"},
+    "reproduced": {"type": "boolean"},
+    "output_excerpt": {"type": "string"}
+  },
+  "additionalProperties": false
+}

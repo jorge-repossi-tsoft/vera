@@ -1,0 +1,35 @@
+proposal_id: 3e0ad8e4-9e8d-4a7f-aad1-2bc0d5f1c9f4
+severity: medium
+approved_by: "human"
+what_was_tried: >
+  Se revisaron el README actual, el progreso GRAPH, las APIs, el pipeline de
+  análisis profundo, la ejecución de checks/runtime, los exports y el estado
+  reciente del dashboard.
+why_uncertain: >
+  El README actual quedó desactualizado después de agregar entrada de proyectos
+  reales, análisis profundo, ejecución opt-in, exportación y limpieza. Cambiarlo
+  requiere separar con claridad lo estático de lo ejecutado y no presentar
+  candidatos heurísticos como bugs confirmados.
+options_considered:
+  - opción: "Actualizar el README con las capacidades reales y sus límites"
+    decisión: recomendada
+    motivo: >
+      Da una visión correcta del proyecto, documenta el flujo de uso y evita
+      promesas que el sandbox o el runtime todavía no pueden cumplir.
+  - opción: "Agregar solo una lista de cambios"
+    decisión: descartada
+    motivo: "Dejaría obsoletas las secciones de arquitectura, ejecución y alcance."
+  - opción: "No modificar el README"
+    decisión: descartada
+    motivo: "Mantendría documentación falsa sobre un sistema que ya admite proyectos reales."
+affected_nodes:
+  - "README.md"
+  - "dashboard/"
+  - "analysis/"
+  - "security/"
+  - "sandbox/"
+execution_plan:
+  - "Actualizar qué hace VERA hoy y el flujo de una corrida real."
+  - "Documentar entrada por ruta o upload, dashboard y resultados."
+  - "Agregar checks opt-in, runtime opt-in, exports y limpieza."
+  - "Mantener explícitos los límites de Docker, advisories y reproducción."

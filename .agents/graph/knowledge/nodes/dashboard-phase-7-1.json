@@ -1,0 +1,18 @@
+{
+  "id": "dashboard/phase-7-1",
+  "type": "phase",
+  "path": "dashboard/",
+  "summary": "Entrada de proyectos por ruta o carpeta cargada, detección inicial de stack y corridas separadas.",
+  "facts": [
+    "POST /api/analyses acepta una carpeta local.",
+    "POST /api/analyses/upload acepta archivos con estructura relativa.",
+    "La UI ofrece Analizar proyecto y Buscar carpeta.",
+    "Se completaron pruebas end-to-end por ruta y por upload."
+  ],
+  "limitations": [
+    "La selección del navegador carga una copia temporal porque no entrega la ruta absoluta.",
+    "Los tests se detectan pero no se ejecutan automáticamente.",
+    "La reproducción y los benchmarks requieren adaptadores específicos."
+  ],
+  "links": ["dashboard", "dashboard/frontend", "sandbox", "security", "analysis"]
+}

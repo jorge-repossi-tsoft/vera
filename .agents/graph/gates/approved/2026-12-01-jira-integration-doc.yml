@@ -1,0 +1,26 @@
+proposal_id: 7c2d9e11-4a5b-46f8-91c0-2e7d3b8a6f14
+severity: medium
+what_was_tried: >
+  Un agente revisó Jira en modo solo lectura. Confirmó que existe un conector
+  Atlassian MCP disponible, pero no instalado ni conectado, y que no hay
+  configuración local ni credenciales de Jira.
+why_uncertain: >
+  Crear JIRA_INTEGRATION.md modifica el repositorio. El documento debe ser una
+  checklist sin secretos que cubra conexión, permisos de lectura y escritura,
+  modelo de issues, campos y validación de la integración.
+options_considered:
+  - opción: "Crear JIRA_INTEGRATION.md en la raíz"
+    decisión: recomendada
+    motivo: "Es fácil de encontrar y puede ser usado por cualquier asistente o persona del proyecto."
+  - opción: "Agregar la información a prepare.md"
+    decisión: descartada
+    motivo: "Mezcla la especificación del producto con instrucciones operativas de una integración externa."
+affected_nodes:
+  - "JIRA_INTEGRATION.md"
+  - "integrations/jira"
+execution_plan:
+  - "Crear un checklist de datos de instancia: URL, tipo, organización/sitio y proyecto."
+  - "Documentar instalación/conexión OAuth del Atlassian MCP y prohibición de compartir secretos en el chat."
+  - "Separar permisos mínimos de lectura de permisos opcionales de escritura."
+  - "Documentar tipos de issue, estados, prioridades, campos, etiquetas, componentes y reglas de transición."
+  - "Agregar una plantilla rellenable y criterios de validación antes de crear tareas reales."

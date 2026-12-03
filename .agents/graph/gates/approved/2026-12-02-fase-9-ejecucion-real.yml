@@ -1,0 +1,93 @@
+proposal_id: b6a2d7e4-3c91-4f20-9b8e-6d5a1c7f2e44
+severity: high
+what_was_tried: >
+  La Fase 8 agregó checks opt-in, pero el informe real de TELMA mostró que
+  VERA todavía no detecta subproyectos anidados de un monorepo, incluye venv y
+  temporales en el scanner, no inicia el backend ni el frontend y no puede
+  confirmar bugs que solo aparecen durante tests o flujos de usuario.
+why_uncertain: >
+  Ejecutar software real puede producir efectos laterales, consumir recursos,
+  requerir servicios locales y exponer credenciales si no se controla el
+  entorno. La confirmación de un bug debe conservar evidencia reproducible sin
+  modificar el proyecto fuente ni enviar datos fuera de la máquina.
+options_considered:
+  - opcion: "Pipeline de runtime evidence-first con adapters por subproyecto"
+    decision: recomendada
+    motivo: >
+      Permite detectar backend y frontend, ejecutar checks autorizados, levantar
+      servicios en puertos temporales, probar health checks y registrar evidencia
+      suficiente para distinguir sospecha, fallo y bug reproducido.
+  - opcion: "Dejar VERA corriendo más tiempo con el scanner estático"
+    decision: descartada
+    motivo: >
+      El tiempo no agrega evidencia si no se ejecutan comandos, procesos o
+      flujos; solo repite la misma lectura estática.
+  - opcion: "Usar un modelo para inferir bugs desde el código"
+    decision: descartada
+    motivo: >
+      Puede priorizar escenarios y explicar fallos, pero no puede confirmar un
+      bug sin una reproducción observable y trazable.
+affected_nodes:
+  - "dashboard/"
+  - "dashboard/frontend/"
+  - "analysis/"
+  - "security/"
+  - "sandbox/"
+  - "tests/"
+execution_plan:
+  - >
+    Ampliar exclusiones para `venv`, `.venv`, `.tmp`, `reducto-out`, coverage,
+    caches, `node_modules`, `.next` y artefactos generados, manteniendo una
+    lista visible de archivos excluidos.
+  - >
+    Detectar múltiples raíces ejecutables dentro del proyecto: package.json,
+    requirements.txt, pyproject.toml, tests, configuraciones de Jest,
+    Playwright, Next.js, FastAPI o Uvicorn.
+  - >
+    Crear adapters de Python y Node que conviertan scripts y comandos seguros
+    en solicitudes de sandbox con cwd, allowlist, timeout, límite de salida,
+    variables permitidas y sin red por defecto.
+  - >
+    Ejecutar primero tests, lint, typecheck y build bajo confirmación explícita;
+    conservar stdout, stderr, código de salida, duración y archivos de log.
+  - >
+    Levantar servicios en una copia descartable y puertos temporales, detectar
+    health checks, esperar readiness, detener procesos y registrar el motivo
+    de finalización o timeout.
+  - >
+    Incorporar un adapter browser con Playwright para journeys declarados o
+    generados desde rutas y controles detectados; guardar screenshot, URL,
+    consola, requests fallidos y paso que falló.
+  - >
+    Clasificar resultados como candidate, failed_check, reproduced o confirmed;
+    solo `reproduced` y `confirmed` pueden alimentar bugs confirmados y deben
+    tener evidencia de ejecución.
+  - >
+    Mostrar progreso por etapa en el dashboard y diferenciar no ejecutado,
+    ejecutando, completado, fallido, timeout y bloqueado por requisito externo.
+  - >
+    Validar TELMA como monorepo de backend Python y frontend Next.js sin editar
+    su fuente ni transferir código fuera de la máquina.
+acceptance_criteria:
+  - "El análisis no reporta archivos de telma-backend/venv, node_modules, .next ni .tmp como código propio o hallazgo de seguridad."
+  - "TELMA muestra sus raíces backend/frontend y los checks detectados por cada raíz con comando y cwd explícitos."
+  - "Un check autorizado se ejecuta en copia descartable y conserva stdout, stderr, exit code, duración, timeout e aislamiento."
+  - "VERA puede levantar un servicio compatible, esperar readiness, ejecutar un health check y detenerlo sin dejar procesos del proyecto corriendo."
+  - "Un flujo browser fallido guarda URL, paso, screenshot, consola y request fallido cuando exista."
+  - "Los bugs confirmados solo provienen de una reproducción o check fallido con evidencia; los candidatos estáticos siguen separados."
+  - "El dashboard muestra progreso y el motivo exacto cuando runtime, Docker, credenciales, servicios externos o browser no están disponibles."
+  - "La suite de VERA y fixtures de runtime pasan sin modificar el proyecto analizado."
+risks_and_limits:
+  - >
+    El sandbox actual usa copia de procesos y declara `security_boundary=false`
+    mientras Docker u otra frontera fuerte no esté disponible.
+  - >
+    Levantar TELMA puede requerir credenciales, Azure, base de datos, servicios
+    externos o archivos locales; esas dependencias deben quedar como bloqueadas,
+    nunca simularse como éxito.
+  - >
+    Un test verde no prueba que no existan bugs; solo cubre los escenarios que
+    el test ejecutó. Los journeys browser deben declararse y versionarse.
+  - >
+    Las pruebas de runtime deben ser opt-in y no usar datos de producción,
+    credenciales reales ni endpoints externos por defecto.

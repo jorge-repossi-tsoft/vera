@@ -1,0 +1,10 @@
+{
+  "id": "community/security",
+  "name": "Seguridad y vulnerabilidades",
+  "references": ["security", "security/phase-3"],
+  "referenced_by": [],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Cierre de la Fase 3"
+  }
+}

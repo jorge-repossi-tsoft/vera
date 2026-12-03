@@ -1,0 +1,79 @@
+proposal_id: 9a4d2f7c-1b63-4e8a-90f5-2c7d6b1e3a44
+severity: high
+what_was_tried: >
+  VERA ya muestra métricas estructurales de escalabilidad —archivos, líneas,
+  funciones, rutas, fan-in, fan-out y hotspots—, pero el panel de benchmark
+  indica que no existe una medición de workload ejecutada. El comando
+  `npm run benchmark` solo es válido si el proyecto analizado lo define.
+why_uncertain: >
+  Ejecutar carga puede iniciar servicios, consumir CPU/memoria, modificar datos
+  locales o alcanzar APIs externas si el comando del proyecto no está controlado.
+  Además, no todos los proyectos tienen un benchmark existente ni una métrica
+  comparable entre backend y frontend.
+options_considered:
+  - opcion: "Benchmarks locales declarados y ejecutados en copia aislada"
+    decision: recomendada
+    motivo: >
+      Permite medir objetivos explícitos con datos de prueba, límites, timeout,
+      salida trazable y sin tocar el proyecto fuente ni producción.
+  - opcion: "Inventar automáticamente npm run benchmark para cada proyecto"
+    decision: descartada
+    motivo: >
+      El comando puede no existir, no conocer el endpoint correcto o producir
+      una medición falsa si no se define el workload.
+  - opcion: "Ejecutar comandos de carga arbitrarios escritos en el dashboard"
+    decision: descartada
+    motivo: >
+      Amplía la superficie de ejecución y puede permitir red, credenciales,
+      destrucción de datos o consumo no controlado.
+affected_nodes:
+  - "dashboard/"
+  - "analysis/"
+  - "sandbox/"
+  - "tests/"
+execution_plan:
+  - >
+    Ampliar la detección para reconocer benchmarks declarados en package.json,
+    pyproject.toml, pytest-benchmark, scripts/performance y configuraciones
+    explícitas de VERA, sin asumir que todo proyecto tiene uno.
+  - >
+    Definir un contrato de benchmark con objetivo, comando permitido, cwd,
+    entradas, warmup, repeticiones, duración máxima, red permitida y criterio
+    de éxito; backend local primero y browser/frontend fuera de esta fase.
+  - >
+    Ejecutar el benchmark en copia descartable mediante el sandbox existente,
+    con shell deshabilitado, timeout, límite de salida, entorno controlado y red
+    bloqueada por defecto.
+  - >
+    Extraer métricas disponibles: duración total, iteraciones, throughput,
+    errores, p50, p95, p99 y memoria cuando el comando las reporte; no inventar
+    valores faltantes.
+  - >
+    Persistir stdout, stderr, exit code, duración, configuración, estado de
+    aislamiento y limitaciones; diferenciar no_configured, detected_not_executed,
+    blocked, failed y completed.
+  - >
+    Actualizar la pantalla de escalabilidad para separar "estructura observada"
+    de "benchmark de workload" y mostrar por qué una medición no existe.
+  - >
+    Validar primero con un benchmark sintético local de project-pilot y luego
+    con un endpoint/backend autorizado del proyecto real, sin credenciales ni
+    datos de producción.
+acceptance_criteria:
+  - "Un proyecto sin benchmark muestra no_configured o detected_not_executed, nunca un cero interpretado como buen rendimiento."
+  - "Un benchmark detectado conserva comando, cwd, objetivo y motivo de autorización antes de ejecutarse."
+  - "La ejecución ocurre en copia descartable con timeout, salida limitada, shell deshabilitado y red bloqueada por defecto."
+  - "Un resultado completado muestra duración, iteraciones/throughput, errores y percentiles solo cuando están presentes en la evidencia."
+  - "Un fallo, timeout o bloqueo externo conserva stdout/stderr, exit code, duración y explicación sin presentarse como medición exitosa."
+  - "El dashboard distingue métricas estructurales de mediciones de workload y exporta la configuración y los resultados."
+  - "La suite de VERA y un fixture de benchmark local pasan sin modificar el proyecto fuente."
+risks_and_limits:
+  - >
+    Un benchmark local no representa automáticamente producción; los resultados
+    dependen de hardware, datos, configuración y aislamiento de la máquina.
+  - >
+    Un comando del proyecto puede requerir servicios, bases de datos o
+    credenciales; esos casos quedan bloqueados y explicados, nunca simulados.
+  - >
+    La medición frontend/browser requiere una estrategia distinta y queda fuera
+    del primer alcance de esta fase.

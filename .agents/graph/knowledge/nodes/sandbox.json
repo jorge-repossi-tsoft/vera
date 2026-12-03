@@ -1,0 +1,10 @@
+{
+  "id": "sandbox",
+  "community": "community/sandbox",
+  "references": ["sandbox/phase-2"],
+  "referenced_by": ["project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Módulo de ejecución controlada creado"
+  }
+}

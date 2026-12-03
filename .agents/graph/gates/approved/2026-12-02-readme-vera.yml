@@ -1,0 +1,35 @@
+proposal_id: 65f5e2a4-1f5b-4c13-9310-8e12c7b7f7bd
+severity: medium
+approved_by: "human"
+what_was_tried: >
+  Se revisaron AGENTS.md, prepare.md, los README de las capacidades y los
+  módulos principales de análisis, seguridad, sandbox, mejoras, capacidades y
+  dashboard. También se confirmó el estado actual de las fases y sus límites
+  explícitos en el knowledge graph y el progreso persistido.
+why_uncertain: >
+  Reemplazar la raíz README.md por una explicación del producto modifica
+  documentación visible y pública del repositorio. La propuesta debe aclarar
+  qué funciona hoy, qué es un proyecto piloto y qué sigue siendo una limitación
+  para no presentar el MVP como un sistema de producción completo.
+options_considered:
+  - opción: "Reemplazar el README raíz por una guía breve de proyecto"
+    decisión: recomendada
+    motivo: >
+      Explica VERA en lenguaje sencillo, muestra la arquitectura real,
+      documenta cómo ejecutar el piloto y el dashboard y separa capacidades
+      implementadas de límites conocidos.
+  - opción: "Mantener solo la sigla actual"
+    decisión: descartada
+    motivo: "No aporta contexto suficiente a una persona nueva que abre el proyecto."
+  - opción: "Copiar la especificación completa de prepare.md"
+    decisión: descartada
+    motivo: "Duplicaría el documento de diseño y sería menos útil como entrada rápida."
+affected_nodes:
+  - "README.md"
+  - "project-pilot/README.md"
+  - "dashboard"
+execution_plan:
+  - "Redactar qué es VERA y qué problema resuelve."
+  - "Resumir las fases implementadas y cómo se relacionan."
+  - "Incluir requisitos, ejecución del piloto, pruebas, API y dashboard."
+  - "Documentar límites conocidos: sandbox sin Docker, sin CVE online y sin ejecución real de skills."

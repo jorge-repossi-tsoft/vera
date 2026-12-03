@@ -1,0 +1,11 @@
+# VERA
+
+> Panel local para investigar calidad, seguridad, bugs, mejoras y capacidades de software con evidencia trazable.
+
+## Dashboard
+
+- [Home](/): estado general, métricas y evidencia reciente.
+
+## Nota
+
+- La aplicación es local y de solo lectura; los datos provienen de corridas almacenadas por VERA.

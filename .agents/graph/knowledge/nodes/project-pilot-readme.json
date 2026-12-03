@@ -1,0 +1,14 @@
+{
+  "id": "project-pilot/README.md",
+  "community": "community/project-pilot",
+  "references": [
+    "project-pilot/src/pilot_app",
+    "project-pilot/tests",
+    "project-pilot/config"
+  ],
+  "referenced_by": ["project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Documenta el dominio y los tres defectos intencionales"
+  }
+}

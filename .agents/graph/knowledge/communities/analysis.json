@@ -1,0 +1,10 @@
+{
+  "id": "community/analysis",
+  "name": "Comprensión, reproducción y clasificación",
+  "references": ["analysis", "analysis/phase-4"],
+  "referenced_by": [],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Cierre de la Fase 4"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "project-pilot/src/pilot_app",
+  "community": "community/project-pilot",
+  "references": ["project-pilot/tests", "project-pilot/README.md"],
+  "referenced_by": ["project-pilot/README.md", "project-pilot/tests"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Aplicación Python determinística creada"
+  }
+}

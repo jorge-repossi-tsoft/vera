@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "finding.schema.json",
+  "title": "Finding",
+  "type": "object",
+  "required": ["finding_id", "category", "severity", "confidence", "status", "evidence"],
+  "properties": {
+    "finding_id": {"type": "string", "pattern": "^BUG-[0-9]+$"},
+    "category": {"type": "string", "minLength": 1},
+    "severity": {"enum": ["low", "medium", "high", "critical"]},
+    "confidence": {"enum": ["low", "medium", "high"]},
+    "status": {"enum": ["suspected", "confirmed", "fixed", "rejected", "escalated"]},
+    "file": {"type": ["string", "null"]},
+    "line": {"type": ["integer", "null"], "minimum": 1},
+    "evidence": {"type": "string", "minLength": 1},
+    "tool": {"type": ["string", "null"]},
+    "recommendation": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

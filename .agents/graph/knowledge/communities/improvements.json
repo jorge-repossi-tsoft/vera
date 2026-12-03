@@ -1,0 +1,10 @@
+{
+  "id": "community/improvements",
+  "name": "Mejoras y escalabilidad",
+  "references": ["improvements", "improvements/phase-5"],
+  "referenced_by": [],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Cierre de la Fase 5"
+  }
+}

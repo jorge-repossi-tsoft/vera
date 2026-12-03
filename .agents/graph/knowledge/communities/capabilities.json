@@ -1,0 +1,10 @@
+{
+  "id": "community/capabilities",
+  "name": "Skills y agentes",
+  "references": ["capabilities", "capabilities/phase-6"],
+  "referenced_by": [],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Cierre de la Fase 6"
+  }
+}

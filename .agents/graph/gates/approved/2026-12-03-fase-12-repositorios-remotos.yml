@@ -1,0 +1,87 @@
+proposal_id: 4e2a9c71-7b64-4d18-9f5e-1c3a8b6d2f90
+severity: high
+what_was_tried: >
+  VERA ya puede analizar carpetas locales, ejecutar verificaciones autorizadas
+  en copias descartables y mostrar propuestas de mejora sobre evidencia del
+  código. Todavía no tiene una entrada controlada para repositorios GitHub o
+  GitLab ni una vista de diferencias entre dos referencias.
+why_uncertain: >
+  La conexión requiere manejar tokens o sesiones de proveedor, leer contenido
+  posiblemente privado y recorrer repositorios que pueden ser grandes. Un
+  diseño incorrecto podría filtrar credenciales, descargar artefactos
+  innecesarios, ejecutar código remoto o confundir un diff con un cambio ya
+  aplicado. La primera versión debe ser explícitamente de lectura y no debe
+  crear commits, ramas, pull requests, merge requests ni comentarios remotos.
+options_considered:
+  - opcion: "Adaptadores GitHub/GitLab de solo lectura con copia temporal y referencias explícitas"
+    decision: recomendada
+    motivo: >
+      Permite seleccionar repositorio, rama/commit y comparación base/head,
+      analizar el contenido con el pipeline existente y conservar trazabilidad
+      sin modificar el proveedor.
+  - opcion: "Clonar repositorios con credenciales ingresadas en el frontend"
+    decision: descartada
+    motivo: >
+      Expone tokens en el navegador, logs o requests y mezcla autenticación con
+      una superficie que solo debe mostrar evidencia.
+  - opcion: "Permitir push, merge o creación automática de pull/merge requests"
+    decision: descartada
+    motivo: >
+      Es una acción externa de alto impacto y requiere otro gate, revisión de
+      parches y autorización separada; queda fuera de esta fase.
+affected_nodes:
+  - "dashboard/"
+  - "analysis/"
+  - "improvements/"
+  - "sandbox/"
+  - "integrations/"
+  - "tests/"
+execution_plan:
+  - >
+    Crear una capa de proveedores con contratos comunes para GitHub y GitLab:
+    listar repositorios autorizados, resolver referencias y obtener archivos o
+    un archive sin exponer tokens al frontend.
+  - >
+    Definir configuración local segura para credenciales, con scopes de lectura,
+    redacción de secretos en logs y errores claros cuando el token no exista o
+    no tenga permisos suficientes.
+  - >
+    Descargar únicamente la referencia seleccionada en una copia temporal,
+    aplicar las exclusiones de VERA y rechazar subidas, hooks o comandos
+    arbitrarios provenientes del repositorio.
+  - >
+    Resolver comparaciones base/head por commit, rama o pull/merge request y
+    persistir un diff normalizado por archivo, hunk, línea agregada y línea
+    eliminada.
+  - >
+    Ejecutar el análisis estático y la interpretación IA sobre el alcance del
+    diff, vinculando cada hallazgo y mejora con archivo, rango, evidencia,
+    impacto, propuesta y verificación.
+  - >
+    Agregar al dashboard la selección de proveedor/repositorio/referencia y una
+    vista de diff con filtros por error, seguridad, bug, mejora y estado de
+    revisión; exportar el informe sin tokens ni secretos.
+  - >
+    Validar con fixtures locales y repositorios de prueba, incluyendo token
+    ausente, repo privado sin permiso, diff vacío, archivo binario, repo grande
+    y contenido con secretos.
+acceptance_criteria:
+  - "GitHub y GitLab comparten un contrato de lectura y el dashboard permite seleccionar proveedor, repositorio, referencia base y referencia objetivo."
+  - "La autenticación ocurre en backend o almacén local seguro; ningún token aparece en frontend, snapshot, exportación, stdout, stderr o logs."
+  - "La copia analizada es temporal, excluye dependencias y artefactos, y no ejecuta scripts del repositorio durante la lectura."
+  - "El diff muestra por archivo los hunks y líneas antes/después, con filtros y navegación hacia el hallazgo asociado."
+  - "Cada hallazgo o mejora derivado del cambio conserva referencia al archivo, rango, commit y evidencia usada; un diff vacío no genera conclusiones falsas."
+  - "La fase no realiza push, merge, creación de ramas, comentarios ni pull/merge requests."
+  - "Los errores de autenticación, permisos, rate limit, tamaño y red quedan explicados y no se presentan como un análisis completado."
+  - "La suite agrega pruebas para ambos proveedores con fixtures sin red y mantiene el análisis local existente."
+risks_and_limits:
+  - >
+    La lectura de un repositorio privado implica tratar código potencialmente
+    sensible; la configuración debe documentar retención, limpieza temporal y
+    límites de envío a la IA.
+  - >
+    GitHub y GitLab tienen APIs, permisos y límites de rate diferentes; los
+    adaptadores deben mostrar el origen y el estado real de cada operación.
+  - >
+    Mostrar un diff propuesto no significa aplicarlo; cualquier futura fase de
+    escritura deberá tener un gate independiente y revisión humana explícita.

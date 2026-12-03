@@ -1,0 +1,10 @@
+{
+  "id": "community/sandbox",
+  "name": "Sandbox y ejecución controlada",
+  "references": ["sandbox", "sandbox/phase-2"],
+  "referenced_by": [],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Cierre de la Fase 2"
+  }
+}

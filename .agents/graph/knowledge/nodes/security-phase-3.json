@@ -1,0 +1,27 @@
+{
+  "id": "security/phase-3",
+  "community": "community/security",
+  "references": ["security", "project-pilot/phase-1-inventory", "sandbox/phase-2"],
+  "referenced_by": ["security", "project-pilot"],
+  "history": {
+    "last_updated": "2026-12-01",
+    "reason": "Fase 3 verificada con 14 tests y análisis real del piloto"
+  },
+  "capabilities": {
+    "secret_detection": true,
+    "secret_redaction": true,
+    "dangerous_pattern_detection": true,
+    "configuration_checks": true,
+    "dependency_inventory": true,
+    "advisory_database": false,
+    "network": false,
+    "code_execution": false
+  },
+  "verification": {
+    "tests_passed": 14,
+    "pilot_findings": 0,
+    "pilot_scanned_files": 14,
+    "pilot_skipped_files": 8,
+    "pilot_dependencies": 2
+  }
+}
