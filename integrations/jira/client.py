@@ -138,6 +138,17 @@ class JiraClient:
         jql = f'project = "{project_key}" AND labels = "{label}" ORDER BY created ASC'
         return self.search(jql, ["summary", "status", "labels"], limit=10)
 
+    def find_user_by_email(self, email: str) -> dict[str, Any] | None:
+        """Persona del sitio con ese email. Si Jira oculta los emails por privacidad, acepta un único resultado activo."""
+        users = self._call("GET", "user/search", query={"query": email, "maxResults": "10"}) or []
+        users = [user for user in users if isinstance(user, dict) and user.get("active", True)]
+        wanted = email.strip().casefold()
+        exact = [user for user in users if str(user.get("emailAddress", "")).casefold() == wanted]
+        if exact:
+            return exact[0]
+        people = [user for user in users if user.get("accountType", "atlassian") == "atlassian" and not user.get("emailAddress")]
+        return people[0] if len(people) == 1 else None
+
     def issue_status(self, key: str) -> dict[str, Any]:
         payload = self._call("GET", f"issue/{_quote(key)}", query={"fields": "status"}) or {}
         return (payload.get("fields") or {}).get("status") or {}
@@ -159,6 +170,9 @@ class JiraClient:
 
     def add_comment(self, key: str, text: str) -> None:
         self._call("POST", f"issue/{_quote(key)}/comment", {"body": adf_document(text)})
+
+    def assign_issue(self, key: str, account_id: str) -> None:
+        self._call("PUT", f"issue/{_quote(key)}/assignee", {"accountId": account_id})
 
     def update_issue(self, key: str, fields: dict[str, Any]) -> None:
         self._call("PUT", f"issue/{_quote(key)}", {"fields": fields})

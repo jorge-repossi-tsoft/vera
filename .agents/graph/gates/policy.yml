@@ -51,14 +51,17 @@ default_severity_by_action:
   external_api_call_with_side_effects: critical
   # Aprobado en gates/approved/: 2026-12-04-jira-task-sync.yml (deaa3c82),
   # 2026-12-04-task-format-jira-update.yml (e5acb67b) y
-  # 2026-12-04-jira-pull-board.yml (2f1dddb7).
+  # 2026-12-04-jira-pull-board.yml (2f1dddb7) y
+  # 2026-12-04-jira-responsable.yml (d9145787).
   # Alcance cerrado, solo vía `py -3 -m integrations.jira`:
   #   - Escritura en Jira: únicamente en el espacio JIRA_PROJECT_KEY y sobre el
   #     espejo del backlog GRAPH (crear issues y subtareas con label graph-*,
   #     moverlos de estado, comentar notas/progreso, actualizar su título y
-  #     descripción). Issues creados en Jira (origin: jira) no se reescriben.
+  #     descripción, asignarles la persona responsable). Issues creados en Jira
+  #     (origin: jira) no se reescriben ni se reasignan.
   #   - Lectura en Jira: issues creados por el usuario o asignados a él, en
-  #     cualquier espacio (los de otros espacios quedan de solo lectura).
+  #     cualquier espacio (los de otros espacios quedan de solo lectura), y
+  #     búsqueda de personas por email para asignarlas.
   #   - Escritura en tasks.md: notas "Jira: ..." por cambios hechos en el
   #     tablero y tareas importadas con ID estable. Nunca cambia el estado de
   #     una tarea existente.

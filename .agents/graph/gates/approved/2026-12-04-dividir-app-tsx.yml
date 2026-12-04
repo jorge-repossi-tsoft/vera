@@ -1,0 +1,120 @@
+proposal_id: 89341087-990e-440a-8b2c-a2bf047dee1e
+task_id: T-20261204-010
+severity: medium
+title: "Dividir App.tsx en componentes por sección, hooks propios, servicios de API, interfaces y utilidades"
+what_was_tried: >
+  Se analizó dashboard/frontend/src. App.tsx tiene 2950 líneas: 23 componentes, 7 tipos,
+  2 constantes (nav, labels) y 3 helpers (readApiPayload, formatDate, formatTime). App()
+  concentra 18 useState, 1 useEffect, 1 useMemo y 22 fetch(). El refresco del snapshot
+  después de una acción ("/api/dashboard" con vuelta a "/api/remote-analysis") está copiado
+  5 veces (runCheck, prepareCheck, runRuntime, prepareRuntime, runBenchmark).
+  AnalyzeProjectDialog.tsx (646 líneas, 3 fetch) y RemoteView.tsx (644 líneas, 5 fetch)
+  están en la raíz de src/. Duplicados: ProjectFile, AnalysisEvent, AnalysisJob,
+  AnalysisProgress y formatTime (App.tsx y AnalyzeProjectDialog.tsx), y los tipos de
+  proveedor, proyecto, rama y RemoteReviewMode (AnalyzeProjectDialog.tsx y RemoteView.tsx,
+  con nombres distintos). Código sin uso en App.tsx: AnalyzeDialog, AnalyzeProjectDialog,
+  AnalysisProgress (solo lo usa AnalyzeProjectDialog) y formatTime (solo lo usa ese
+  AnalysisProgress). tsconfig no tiene noUnusedLocals, así que el build no detecta
+  código muerto por sí solo.
+why_uncertain: >
+  Es un refactor grande del frontend (edit_non_prod_file, medium). Extraer el estado a
+  hooks cambia el lugar donde vive la lógica de React. El riesgo está en alterar el orden
+  de las actualizaciones de estado o el ciclo de vida del polling de análisis. El
+  comportamiento y el aspecto no deben cambiar.
+decisions_from_user:
+  - "Organización por tipo de archivo: components/, hooks/, interfaces/ y las demás carpetas de una arquitectura profesional."
+  - "El estado y las llamadas fetch() se extraen a hooks propios y a un servicio de API en services/."
+  - "El código sin uso se elimina."
+  - "components/ se organiza en subcarpetas por sección del dashboard."
+pending_question:
+  - "A CONFIRMAR AL APROBAR: readApiPayload (App.tsx:2933-2934) tiene dos textos con la codificación rota: «La API devolviÃ³ una respuesta invÃ¡lida.» y «La API respondiÃ³ HTTP …». Es lo único con este problema en src/. Propuesta: corregirlos al moverlos a services/ («devolvió», «inválida», «respondió»). Es un cambio de texto visible, por eso se pregunta."
+  - "A CONFIRMAR AL APROBAR: App.tsx tiene cambios sin commitear (el modal de T-20261204-006) y todo el trabajo del día está sin commitear. Propuesta: commitear antes de empezar para que el rollback sea un git revert limpio. Si no, se guarda una copia de src/ en .tmp/t-010-backup/ y el rollback es restaurarla."
+design:
+  estructura: |
+    dashboard/frontend/src/
+      main.tsx                 → sin cambios, salvo la ruta de import de App si cambia
+      App.tsx                  → solo composición: pantallas de arranque, shell, navegación
+                                 y sección activa; usa los hooks y no define componentes
+      interfaces/              → tipos compartidos, una sola definición cada uno
+        snapshot.ts            Metric, Snapshot, AISummary
+        analysis.ts            ProjectFile, AnalysisEvent, AnalysisJob
+        navigation.ts          SectionKey
+        remote.ts              Provider, Project, Branch, RemoteReviewMode, RemoteLine,
+                               RemoteDiff, RemoteAnalysis (unifica ProviderOption,
+                               ProjectOption y BranchOption de AnalyzeProjectDialog)
+      constants/
+        navigation.ts          nav
+        labels.ts              labels
+      services/                → el único lugar con fetch()
+        api.ts                 readApiPayload y helpers getJson/postJson/deleteJson
+        dashboard.ts           cargar el snapshot (dashboard → remote-analysis), borrar historial
+        analyses.ts            iniciar análisis por ruta o carga, consultar el job
+        actions.ts             checks, checks/prepare, runtime, runtime/prepare, benchmarks
+        integrations.ts        proveedores, proyectos, ramas, análisis remoto
+      hooks/
+        useDashboardSnapshot   carga inicial, remoteOnly, error, loading, refresh() (reemplaza
+                               las 5 copias del refresco) y clear()
+        useAnalysisJob         startAnalysis, startUpload, startRemoteAnalysis y el polling
+                               de 500 ms
+        useProjectActions      runCheck, prepareCheck, runRuntime, prepareRuntime, runBenchmark
+                               y sus estados running/preparing
+        useSectionRows         filtro de filas por sección y búsqueda (hoy el useMemo de App)
+        useRemoteIntegrations  proveedores, proyectos y ramas (hoy duplicado entre
+                               AnalyzeProjectDialog y RemoteView)
+      utils/
+        format.ts              formatDate, formatTime
+      components/              → un componente por archivo (PascalCase.tsx), por sección
+        common/                Tag, Status, Stat, MetricCard, RiskBar
+        layout/                RemoteOnlyShell y las pantallas de arranque y error que hoy
+                               están inline en App
+        home/                  Home, ActionCenter, ActionRow, AISummaryPanel
+        sections/              SectionView, DetailDrawer, RefactorAdvisor
+        security/              SecurityView
+        scalability/           Scalability
+        benchmark/             BenchmarkSummary, BenchmarkSetupGuide, BenchmarkEvidence
+        analysis/              AnalyzeProjectDialog (hoy en la raíz) y AnalysisProgress
+        remote/                RemoteView y RemoteResult (hoy en la raíz)
+        history/               ConfirmClearDialog
+    La lista final de cada carpeta sale del código: si al separar aparece un subcomponente
+    inline (por ejemplo el menú de exportación), va a su sección.
+  reglas: |
+    - Ningún componente llama a fetch(): todo pasa por services/ a través de un hook.
+    - Los hooks devuelven estado y acciones, sin JSX.
+    - Los componentes reciben las mismas props que hoy; se mantienen nombres, clases CSS y
+      markup, así el CSS de src/styles/ no se toca.
+    - Sin librerías nuevas (ni router ni estado global), según out_of_scope.
+  alcance_extra_explicito: >
+    AnalyzeProjectDialog.tsx y RemoteView.tsx también se mueven a components/ y sus 8 fetch()
+    pasan a services/. Sin esto no se cumple «un componente por archivo» ni «tipos definidos
+    una sola vez», porque los duplicados están entre esos archivos.
+options_considered:
+  - opción: "Carpetas por tipo (components/hooks/services/interfaces/utils/constants) con subcarpetas por sección en components/"
+    decisión: recomendada
+    motivo: "Es lo que eligió el usuario. Separa la responsabilidad de cada archivo y deja cada sección del dashboard agrupada."
+  - opción: "Feature folders (features/benchmark/{components,hooks,services})"
+    decisión: descartada
+    motivo: "Contradice la decisión de organizar por tipo de archivo. Los hooks y servicios se comparten entre secciones."
+  - opción: "Mover el código sin extraer hooks"
+    decisión: descartada
+    motivo: "El usuario pidió hooks propios y servicios."
+affected_nodes:
+  - "dashboard/frontend (src/App.tsx, src/AnalyzeProjectDialog.tsx, src/RemoteView.tsx, src/components/**, src/hooks/**, src/services/**, src/interfaces/**, src/utils/**, src/constants/**)"
+execution_plan:
+  - "Respaldo previo según la respuesta a la pregunta del commit."
+  - "Capturas de referencia del dashboard (vite + Playwright) en Home, una sección de tabla, Seguridad, Escalabilidad, Remoto, el drawer y los modales, si la API local tiene datos. Si no tiene, se hace una verificación manual guiada."
+  - "Crear interfaces/, constants/ y utils/ y unificar los duplicados."
+  - "Crear services/ con todos los fetch() y readApiPayload."
+  - "Crear los hooks y reemplazar el estado de App() sin cambiar el orden de las actualizaciones."
+  - "Mover cada componente a components/<sección>/, incluidos AnalyzeProjectDialog y RemoteView."
+  - "Eliminar el código sin uso: AnalyzeDialog, AnalyzeProjectDialog y AnalysisProgress de App.tsx, el formatTime duplicado y lo que aparezca huérfano."
+  - "Dejar App.tsx solo como composición."
+verification:
+  - "npm run build sin errores (tsc + vite)."
+  - "grep: fetch( solo aparece en src/services/."
+  - "grep: cada tipo compartido se define una sola vez y solo en interfaces/."
+  - "App.tsx no declara funciones que devuelvan JSX además de App."
+  - "Script en .tmp/t-010/ que confirma que cada export se importa en algún lado y que no quedan componentes huérfanos."
+  - "Capturas después del cambio idénticas a las de referencia."
+  - "Prueba visual y funcional del usuario: analizar, ejecutar un check y borrar el historial."
+rollback:
+  - "Según la respuesta a la pregunta del commit: git revert o restaurar .tmp/t-010-backup/."

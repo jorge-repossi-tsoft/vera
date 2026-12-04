@@ -14,7 +14,9 @@
     "Los estados se eligen por categoría de Jira (new / indeterminate / done), independientes del idioma; solo se transiciona cuando el estado cambia en tasks.md.",
     "Notas (#note), motivo de #skip y líneas de progress.md que mencionan el ID se suben como comentarios una sola vez; las notas 'Jira:' no se devuelven.",
     "Credenciales solo desde entorno o .env; errores normalizados y token enmascarado.",
-    "Hook PostToolUse (integrations/jira/hook.py) desacoplado; lock en .tmp/jira-sync/ con repetición encolada; escritura de tasks.md releyendo el archivo y preservando CRLF."
+    "Hook PostToolUse (integrations/jira/hook.py) desacoplado; lock en .tmp/jira-sync/ con repetición encolada; escritura de tasks.md releyendo el archivo y preservando CRLF.",
+    "Responsable: cada issue del espejo tiene «Persona asignada»; por defecto la cuenta de JIRA_EMAIL, o la persona indicada con `assignee: <email>` (buscada con /user/search). Si el email no existe o no es asignable, va al usuario por defecto con aviso. Una reasignación hecha en Jira deja una nota 'Jira:' y no se revierte.",
+    "Ciclo de ejecución (AGENTS.md): #run pasa la tarea a 'Tareas en curso' (Jira En curso), la ejecuta y pregunta si pasa a #done; #run-all pregunta una vez al final; #subtask crea una tarea con parent."
   ],
   "limitations": [
     "No borra issues ni tareas en ningún sentido.",
@@ -22,11 +24,16 @@
     "No crea vínculos de Jira para requires (se muestran en la descripción como 'Depende de').",
     "En asistentes sin hooks depende de la regla de AGENTS.md (#jira-sync o correr el comando después de modificar el backlog)."
   ],
-  "links": ["integrations", "dashboard/phase-12"],
-  "references": ["dashboard/phase-12"],
+  "links": [
+    "integrations",
+    "dashboard/phase-12"
+  ],
+  "references": [
+    "dashboard/phase-12"
+  ],
   "referenced_by": [],
   "history": {
     "last_updated": "2026-12-04",
-    "reason": "T-20261204-002 (deaa3c82), T-20261204-004 (e5acb67b) y T-20261204-003 (2f1dddb7)"
+    "reason": "T-20261204-002, -003, -004, -007 (gate d9145787) y -008 (gate beb87bbe)"
   }
 }

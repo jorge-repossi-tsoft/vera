@@ -1,40 +1,11 @@
-import { type ChangeEvent, useEffect, useState } from "react";
+import { type ChangeEvent, useState } from "react";
+import { useRemoteIntegrations } from "../../hooks/useRemoteIntegrations";
+import type { AnalysisJob, ProjectFile } from "../../interfaces/analysis";
+import { AnalysisProgress } from "./AnalysisProgress";
 
-type ProjectFile = File & { webkitRelativePath?: string };
-type AnalysisEvent = {
-  at: string;
-  phase: string;
-  message: string;
-  level?: string;
-};
-type AnalysisJob = {
-  job_id: string;
-  status: string;
-  phase?: string;
-  message?: string;
-  progress?: number;
-  completed?: number;
-  total?: number;
-  events?: AnalysisEvent[];
-  error?: string;
-};
 type Origin = "local" | "path" | "remote";
-type RemoteReviewMode = "branch" | "compare";
-type ProviderOption = {
-  id: string;
-  label: string;
-  configured: boolean;
-  token_env: string;
-};
-type ProjectOption = {
-  project_id: string;
-  full_name: string;
-  name: string;
-  default_branch: string;
-};
-type BranchOption = { name: string; protected?: boolean };
 
-type Props = {
+export type AnalyzeProjectDialogProps = {
   status: string | null;
   job: AnalysisJob | null;
   onClose: () => void;
@@ -49,14 +20,14 @@ type Props = {
   ) => void;
 };
 
-export default function AnalyzeProjectDialog({
+export function AnalyzeProjectDialog({
   status,
   job,
   onClose,
   onSubmitPath,
   onSubmitFiles,
   onSubmitRemote,
-}: Props) {
+}: AnalyzeProjectDialogProps) {
   const [phase, setPhase] = useState<1 | 2 | 3>(1);
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [path, setPath] = useState("");
@@ -64,140 +35,30 @@ export default function AnalyzeProjectDialog({
   const [files, setFiles] = useState<ProjectFile[]>([]);
   const [selectedName, setSelectedName] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [providers, setProviders] = useState<ProviderOption[]>([]);
-  const [provider, setProvider] = useState("github");
-  const [projects, setProjects] = useState<ProjectOption[]>([]);
-  const [project, setProject] = useState("");
-  const [base, setBase] = useState("");
-  const [head, setHead] = useState("");
-  const [reviewMode, setReviewMode] = useState<RemoteReviewMode>("branch");
-  const [remoteLoading, setRemoteLoading] = useState(false);
-  const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [branchesLoading, setBranchesLoading] = useState(false);
-  const [branchesError, setBranchesError] = useState<string | null>(null);
-  const selectedProject = files.length > 0;
-  const selectedProvider = providers.find((item) => item.id === provider);
-  const selectedRemoteProject = projects.find(
-    (item) => item.project_id === project,
-  );
-
-  useEffect(() => {
-    if (origin !== "remote") return;
-    fetch("/api/integrations/providers")
-      .then((response) => response.json())
-      .then((payload) => {
-        const available = (payload.providers ?? []) as ProviderOption[];
-        setProviders(available);
-        const configured = available.find((item) => item.configured);
-        if (configured) setProvider(configured.id);
-      })
-      .catch(() => setProviders([]));
-  }, [origin]);
-
-  useEffect(() => {
-    if (origin !== "remote" || !selectedProvider?.configured) {
-      setProjects([]);
-      setProject("");
-      setBranches([]);
-      return;
-    }
-    const controller = new AbortController();
-    setProject("");
-    setBase("");
-    setHead("");
-    setBranches([]);
-    setBranchesError(null);
-    setRemoteLoading(true);
-    fetch("/api/integrations/" + provider + "/projects", {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload = await response.json();
-        if (!response.ok)
-          throw new Error(
-            payload.error ?? "No se pudieron cargar los repositorios",
-          );
-        return payload.projects as ProjectOption[];
-      })
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        setProjects(items);
-        if (items[0]) chooseProject(items[0].project_id, items);
-      })
-      .catch((reason) => {
-        if (reason?.name !== "AbortError") setProjects([]);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setRemoteLoading(false);
-      });
-    return () => controller.abort();
-  }, [origin, provider, selectedProvider?.configured]);
-
-  useEffect(() => {
-    if (origin !== "remote" || !selectedProvider?.configured || !project) {
-      setBranches([]);
-      setBranchesError(null);
-      return;
-    }
-    const controller = new AbortController();
-    setBranchesLoading(true);
-    setBranchesError(null);
-    fetch(
-      "/api/integrations/" +
-        provider +
-        "/branches?project=" +
-        encodeURIComponent(project),
-      { signal: controller.signal },
-    )
-      .then(async (response) => {
-        const payload = await response.json();
-        if (!response.ok)
-          throw new Error(payload.error ?? "No se pudieron cargar las ramas");
-        return payload.branches as BranchOption[];
-      })
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        const defaultBranch =
-          selectedRemoteProject?.default_branch || items[0]?.name || "main";
-        const nextBranches = items.some((item) => item.name === defaultBranch)
-          ? items
-          : [{ name: defaultBranch }, ...items];
-        setBranches(nextBranches);
-        setBase(reviewMode === "compare" ? defaultBranch : "");
-        setHead(defaultBranch);
-      })
-      .catch((reason) => {
-        if (reason?.name !== "AbortError")
-          setBranchesError(
-            reason instanceof Error
-              ? reason.message
-              : "No se pudieron cargar las ramas",
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBranchesLoading(false);
-      });
-    return () => controller.abort();
-  }, [
-    origin,
+  const {
+    providers,
     provider,
+    setProvider,
+    selectedProvider,
+    projects,
     project,
-    selectedProvider?.configured,
-    selectedRemoteProject?.default_branch,
+    chooseProject,
+    selectedRemoteProject,
+    base,
+    setBase,
+    head,
+    setHead,
     reviewMode,
-  ]);
-
-  function chooseProject(nextProject: string, availableProjects = projects) {
-    setProject(nextProject);
-    setBranches([]);
-    setBranchesError(null);
-    const selected = availableProjects.find(
-      (item) => item.project_id === nextProject,
-    );
-    const branch = selected?.default_branch || "";
-    setBase(reviewMode === "compare" ? branch : "");
-    setHead(branch);
-  }
+    setReviewMode,
+    branches,
+    loadingProjects,
+    loadingBranches,
+    branchesError,
+  } = useRemoteIntegrations({
+    enabled: origin === "remote",
+    resetSelectionOnProviderChange: true,
+  });
+  const selectedProject = files.length > 0;
 
   function chooseOrigin(next: Origin) {
     setOrigin(next);
@@ -242,7 +103,7 @@ export default function AnalyzeProjectDialog({
               branches.length &&
               head &&
               (reviewMode === "branch" || base) &&
-              !branchesLoading,
+              !loadingBranches,
             )
           : false);
   const phaseLabel =
@@ -397,10 +258,10 @@ export default function AnalyzeProjectDialog({
                     <select
                       value={project}
                       onChange={(event) => chooseProject(event.target.value)}
-                      disabled={!projects.length || remoteLoading}
+                      disabled={!projects.length || loadingProjects}
                     >
                       <option value="">
-                        {remoteLoading
+                        {loadingProjects
                           ? "Cargando repositorios…"
                           : selectedProvider?.configured
                             ? "Elegí un repositorio"
@@ -461,10 +322,10 @@ export default function AnalyzeProjectDialog({
                         aria-label="Rama base"
                         value={base}
                         onChange={(event) => setBase(event.target.value)}
-                        disabled={branchesLoading || !branches.length}
+                        disabled={loadingBranches || !branches.length}
                       >
                         <option value="">
-                          {branchesLoading
+                          {loadingBranches
                             ? "Cargando ramas…"
                             : "Elegí una rama"}
                         </option>
@@ -489,10 +350,10 @@ export default function AnalyzeProjectDialog({
                       }
                       value={head}
                       onChange={(event) => setHead(event.target.value)}
-                      disabled={branchesLoading || !branches.length}
+                      disabled={loadingBranches || !branches.length}
                     >
                       <option value="">
-                        {branchesLoading ? "Cargando ramas…" : "Elegí una rama"}
+                        {loadingBranches ? "Cargando ramas…" : "Elegí una rama"}
                       </option>
                       {branches.map((item) => (
                         <option value={item.name} key={"head-" + item.name}>
@@ -596,51 +457,4 @@ export default function AnalyzeProjectDialog({
       </section>
     </div>
   );
-}
-
-function AnalysisProgress({ job }: { job: AnalysisJob }) {
-  const progress = Math.max(0, Math.min(100, job.progress ?? 0));
-  const events = (job.events ?? []).slice(-6).reverse();
-  return (
-    <div className="analysis-progress" aria-live="polite">
-      <div className="analysis-progress-head">
-        <div>
-          <span className="analysis-kicker">LECTURA EN VIVO</span>
-          <strong>{job.phase ?? "Preparando"}</strong>
-        </div>
-        <b>{progress}%</b>
-      </div>
-      <div className="analysis-progress-track">
-        <span style={{ width: progress + "%" }} />
-      </div>
-      <p className="analysis-progress-message">
-        <i className="progress-pulse" />
-        {job.message ?? "Preparando la lectura…"}
-        {job.completed != null && job.total ? (
-          <small>
-            {job.completed}/{job.total} etapas
-          </small>
-        ) : null}
-      </p>
-      <ul className="analysis-log">
-        {events.map((event, index) => (
-          <li
-            key={event.at + "-" + index}
-            className={event.level === "error" ? "error" : ""}
-          >
-            <time>{formatTime(event.at)}</time>
-            <span>{event.message}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function formatTime(value: string) {
-  return new Intl.DateTimeFormat("es-AR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(new Date(value));
 }

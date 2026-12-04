@@ -70,7 +70,9 @@ BASE_LABEL = "graph"
 SKIPPED_LABEL = "graph-skipped"
 PREFERRED_ISSUE_TYPES = ("task", "tarea")
 PREFERRED_SUBTASK_TYPES = ("subtask", "subtarea", "sub-task")
-PULL_FIELDS = ["summary", "status", "labels", "issuetype", "parent", "project", "description"]
+PULL_FIELDS = ["summary", "status", "labels", "issuetype", "parent", "project", "description", "assignee"]
+NOTED_KEY = {"status": "jira_noted", "assignee": "assignee_noted"}
+DEFAULT_ASSIGNEE_LABEL = "usuario por defecto"
 
 # Plantilla de tarea (.agents/graph/templates/task-template.md) -> secciones de la descripción en Jira.
 SECTION_FIELDS = (
@@ -86,6 +88,7 @@ SECTION_FIELDS = (
 )
 LIST_FIELDS = frozenset({"scope", "out_of_scope", "decisions", "acceptance", "questions"})
 DETAIL_FIELDS = (
+    ("assignee", "Responsable"),
     ("type", "Tipo"),
     ("priority", "Prioridad"),
     ("requires", "Depende de"),
@@ -101,6 +104,11 @@ def issue_label(task_id: str) -> str:
 
 def issue_summary(task: BacklogTask) -> str:
     return f"[{task.id}] {task.title}"[:255]
+
+
+def assignee_spec(task: BacklogTask) -> str:
+    """Responsable pedido en tasks.md (email en minúsculas); vacío = usuario por defecto."""
+    return task.metadata.get("assignee", "").strip().lower()
 
 
 def build_description(task: BacklogTask) -> dict[str, Any]:
@@ -236,8 +244,8 @@ class ImportItem:
 
 @dataclass
 class PullPlan:
-    notes: list[tuple[str, str, str]] = field(default_factory=list)  # (task_id, nota, estado visto)
-    cleared: list[str] = field(default_factory=list)
+    notes: list[tuple[str, str, str, str]] = field(default_factory=list)  # (task_id, nota, tipo, valor visto)
+    cleared: list[tuple[str, str]] = field(default_factory=list)  # (task_id, tipo)
     imports: list[ImportItem] = field(default_factory=list)
 
     def changes_text(self) -> bool:
@@ -249,7 +257,7 @@ class PullPlan:
 
 def apply_pull(text: str, plan: PullPlan, known_keys: dict[str, str], day: str) -> tuple[str, dict[str, str]]:
     """Aplica el plan sobre el texto actual de tasks.md. Los IDs nuevos se asignan acá, sobre el texto fresco."""
-    for task_id, note, _seen in plan.notes:
+    for task_id, note, _kind, _seen in plan.notes:
         text = add_task_note(text, task_id, note)
     assigned: dict[str, str] = {}
     known = dict(known_keys)
@@ -287,6 +295,8 @@ class JiraSync:
         self.today = today or date.today()
         self._issue_types: list[dict[str, Any]] | None = None
         self._type_ids: dict[str, str] = {}
+        self._default_account: str | None = None
+        self._accounts: dict[str, str | None] = {}
 
     # --- estado persistente ------------------------------------------------
     def _project_state(self, tasks: list[BacklogTask]) -> dict[str, Any]:
@@ -331,24 +341,54 @@ class JiraSync:
                 report.add(key, "import", f"importada a tasks.md como {STATE_LABEL[item.state]}{origin} — {item.title}")
                 continue
             task, entry = tasks.get(task_id), issues[task_id]
-            if task is None or entry.get("state") != task.state:
-                continue  # la tarea cambió en el backlog: manda la fase de escritura
-            status = fields.get("status") or {}
-            category = _category(status)
-            if not category or category == CATEGORY_BY_STATE[task.state]:
-                if entry.get("jira_noted"):
-                    plan.cleared.append(task_id)
+            if task is None:
                 continue
-            seen = str(status.get("name") or CATEGORY_LABEL.get(category, category))
-            if entry.get("jira_noted") == seen:
-                continue
-            note = (
-                f"{PULL_NOTE_PREFIX} {key} figura en '{seen}' en el tablero; en el backlog está "
-                f"{STATE_LABEL[task.state]}. Cambio hecho desde Jira ({self.today.isoformat()})"
-            )
-            plan.notes.append((task_id, note, seen))
-            report.add(task_id, "pull-note", f"{key} está en '{seen}' en Jira → nota en tasks.md (el backlog no cambia)")
+            self._pull_status(key, fields, task, entry, plan, report)
+            self._pull_assignee(key, fields, task, entry, plan, report)
         return plan
+
+    def _pull_status(self, key: str, fields: dict[str, Any], task: BacklogTask, entry: dict[str, Any], plan: PullPlan, report: SyncReport) -> None:
+        if entry.get("state") != task.state:
+            return  # el estado cambió en el backlog: manda la fase de escritura
+        status = fields.get("status") or {}
+        category = _category(status)
+        if not category or category == CATEGORY_BY_STATE[task.state]:
+            if entry.get("jira_noted"):
+                plan.cleared.append((task.id, "status"))
+            return
+        seen = str(status.get("name") or CATEGORY_LABEL.get(category, category))
+        if entry.get("jira_noted") == seen:
+            return
+        note = (
+            f"{PULL_NOTE_PREFIX} {key} figura en '{seen}' en el tablero; en el backlog está "
+            f"{STATE_LABEL[task.state]}. Cambio hecho desde Jira ({self.today.isoformat()})"
+        )
+        plan.notes.append((task.id, note, "status", seen))
+        report.add(task.id, "pull-note", f"{key} está en '{seen}' en Jira → nota en tasks.md (el backlog no cambia)")
+
+    def _pull_assignee(self, key: str, fields: dict[str, Any], task: BacklogTask, entry: dict[str, Any], plan: PullPlan, report: SyncReport) -> None:
+        if entry.get("origin") == "jira" or not entry.get("assignee"):
+            return  # issue creado en Jira o todavía sin responsable sincronizado
+        if entry.get("assignee_spec") != assignee_spec(task):
+            return  # el responsable cambió en el backlog: manda la fase de escritura
+        person = fields.get("assignee") or {}
+        current = str(person.get("accountId") or "")
+        if current == entry["assignee"]:
+            if entry.get("assignee_noted"):
+                plan.cleared.append((task.id, "assignee"))
+            return
+        seen = current or "sin asignar"
+        if entry.get("assignee_noted") == seen:
+            return
+        name = str(person.get("displayName") or current)
+        wanted = entry.get("assignee_spec") or f"el {DEFAULT_ASSIGNEE_LABEL}"
+        board = f"está asignada a {name}" if current else "quedó sin persona asignada"
+        note = (
+            f"{PULL_NOTE_PREFIX} {key} {board} en el tablero; en el backlog el responsable es {wanted}. "
+            f"Cambio hecho desde Jira ({self.today.isoformat()})"
+        )
+        plan.notes.append((task.id, note, "assignee", seen))
+        report.add(task.id, "pull-note", f"{key} {board} en Jira → nota en tasks.md (el backlog no cambia)")
 
     def _import_item(self, key: str, fields: dict[str, Any]) -> ImportItem:
         project = str((fields.get("project") or {}).get("key") or key.rsplit("-", 1)[0])
@@ -367,11 +407,11 @@ class JiraSync:
 
     def commit_pull(self, plan: PullPlan, assigned: dict[str, str], report: SyncReport) -> None:
         issues = self._project_state([])["issues"]
-        for task_id, _note, seen in plan.notes:
+        for task_id, _note, kind, seen in plan.notes:
             if task_id in issues:
-                issues[task_id]["jira_noted"] = seen
-        for task_id in plan.cleared:
-            issues.get(task_id, {}).pop("jira_noted", None)
+                issues[task_id][NOTED_KEY[kind]] = seen
+        for task_id, kind in plan.cleared:
+            issues.get(task_id, {}).pop(NOTED_KEY[kind], None)
         for item in plan.imports:
             task_id = assigned.get(item.key)
             if task_id:
@@ -406,6 +446,7 @@ class JiraSync:
             if entry.get("project", self.config.project_key) != self.config.project_key:
                 continue  # importada de otro espacio: solo lectura
             self._sync_content(task, entry, report)
+            self._sync_assignee(task, entry, report)
             self._sync_state(task, entry, report)
             self._sync_comments(task, entry, progress.get(task.id, []), report)
         return report
@@ -420,10 +461,27 @@ class JiraSync:
             return None
         else:
             fields = self._issue_fields(task, issues, report)
-            key = self.client.create_issue(fields)
+            account, label = self._resolve_assignee(task, report)
+            fields["assignee"] = {"accountId": account}
+            try:
+                key = self.client.create_issue(fields)
+            except JiraError:
+                if account == self._default_account_id():
+                    raise
+                report.warnings.append(f"{task.id}: Jira no permitió asignar a {label}; se asigna al {DEFAULT_ASSIGNEE_LABEL}.")
+                account, label = self._default_account_id(), DEFAULT_ASSIGNEE_LABEL
+                fields["assignee"] = {"accountId": account}
+                key = self.client.create_issue(fields)
             kind = "subtarea" if "parent" in fields else "creada"
-            report.add(task.id, "create", f"{kind} {key} — {task.title}")
-            entry = {"key": key, "state": None, "comments": [], "content": content_fingerprint(fields["summary"], fields["description"])}
+            report.add(task.id, "create", f"{kind} {key} — {task.title} (responsable: {label})")
+            entry = {
+                "key": key,
+                "state": None,
+                "comments": [],
+                "content": content_fingerprint(fields["summary"], fields["description"]),
+                "assignee": account,
+                "assignee_spec": assignee_spec(task),
+            }
         issues[task.id] = entry
         self._save()
         return entry
@@ -496,6 +554,52 @@ class JiraSync:
             entry["content"] = fingerprint
             self._save()
         report.add(task.id, "update", f"{entry['key']}: título y descripción actualizados")
+
+    # --- responsable (gate d9145787) -------------------------------------------
+    def _default_account_id(self) -> str:
+        if self._default_account is None:
+            account = str(self.client.myself().get("accountId") or "")
+            if not account:
+                raise JiraError("invalid_response", "Jira no devolvió el usuario de la integración.", 502)
+            self._default_account = account
+        return self._default_account
+
+    def _resolve_assignee(self, task: BacklogTask, report: SyncReport) -> tuple[str, str]:
+        spec = assignee_spec(task)
+        if not spec:
+            return self._default_account_id(), DEFAULT_ASSIGNEE_LABEL
+        if spec not in self._accounts:
+            user = self.client.find_user_by_email(spec)
+            self._accounts[spec] = str(user["accountId"]) if user and user.get("accountId") else None
+        account = self._accounts[spec]
+        if not account:
+            report.warnings.append(f"{task.id}: no se encontró a {spec} en el equipo de Jira; se asigna al {DEFAULT_ASSIGNEE_LABEL}.")
+            return self._default_account_id(), DEFAULT_ASSIGNEE_LABEL
+        return account, spec
+
+    def _sync_assignee(self, task: BacklogTask, entry: dict[str, Any], report: SyncReport) -> None:
+        if entry.get("origin") == "jira":
+            return  # la persona asignada de un issue creado en Jira es de Jira
+        spec = assignee_spec(task)
+        if entry.get("assignee") and entry.get("assignee_spec") == spec:
+            return  # sin cambios en el backlog (respeta reasignaciones hechas en Jira)
+        if self.dry_run:
+            report.add(task.id, "assign", f"{entry['key']}: responsable → {spec or DEFAULT_ASSIGNEE_LABEL}")
+            return
+        account, label = self._resolve_assignee(task, report)
+        try:
+            self.client.assign_issue(entry["key"], account)
+        except JiraError as exc:
+            if account == self._default_account_id():
+                raise
+            report.warnings.append(f"{task.id}: Jira no permitió asignar a {label} ({exc}); se asigna al {DEFAULT_ASSIGNEE_LABEL}.")
+            account, label = self._default_account_id(), DEFAULT_ASSIGNEE_LABEL
+            self.client.assign_issue(entry["key"], account)
+        entry["assignee"] = account
+        entry["assignee_spec"] = spec
+        entry.pop("assignee_noted", None)
+        self._save()
+        report.add(task.id, "assign", f"{entry['key']}: responsable → {label}")
 
     def _sync_state(self, task: BacklogTask, entry: dict[str, Any], report: SyncReport) -> None:
         if entry.get("state") == task.state:
@@ -578,7 +682,7 @@ def run_check(config: JiraConfig, client: JiraClient) -> list[str]:
     chosen = select_issue_type(issue_types, config.issue_type)
     subtask = select_subtask_type(issue_types)
     lines = [
-        f"Conectado como: {me.get('displayName', '?')}",
+        f"Conectado como: {me.get('displayName', '?')} (también es el responsable por defecto)",
         f"Sitio: {config.base_url}",
         f"Espacio: {project.get('name', '?')} ({project.get('key', config.project_key)})",
         f"Tipo de issue para tareas: {chosen.get('name') if chosen else 'NO ENCONTRADO'}",

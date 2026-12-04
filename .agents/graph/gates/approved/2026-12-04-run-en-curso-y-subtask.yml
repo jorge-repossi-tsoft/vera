@@ -1,0 +1,58 @@
+proposal_id: beb87bbe-b7b0-46f9-a274-ab3ca1e576da
+task_id: T-20261204-008
+severity: high
+title: "#run con paso por «en curso» y confirmación de #done, más el atajo #subtask"
+what_was_tried: >
+  Se revisó la regla 8 de AGENTS.md (#run ejecuta y la tarea se marca completada) y
+  el gestor de template-ia (graph-prompt.py): su #run reemplaza "- [ ]" por "- [x]"
+  directamente y sus #done/#skip/#note solo buscan tareas en "### Tareas pendientes".
+  La sincronización con Jira ya trata cualquier "- [ ]" bajo "### Tareas en curso"
+  como En curso, y ya crea como subtarea cualquier tarea con metadata `parent`.
+  T-20261204-006 se ejecutó a mano con este flujo y funcionó (VERA-24 pasó a En curso
+  solo).
+why_uncertain: >
+  Cambia las reglas de AGENTS.md que siguen todos los asistentes (config del patrón).
+decisions_from_user:
+  - "Al ejecutar #run la tarea pasa momentáneamente a En curso."
+  - "Al terminar se le consulta al usuario si se pasa a #done."
+  - "Hace falta un atajo para crear subtareas."
+design:
+  run: >
+    1) Mover el bloque completo de la tarea a "### Tareas en curso" (Jira → En curso por
+    el hook). 2) Ejecutar. 3) Mostrar el resultado y preguntar "¿La paso a #done?". 4) Si
+    el usuario dice sí (o escribe #done), marcar [x] en su lugar y registrar el cierre en
+    progress.md (Jira → Listo); si dice no, queda en curso.
+  run_all: >
+    A CONFIRMAR AL APROBAR: #run-all ejecuta las tareas una por una (cada una pasa a en
+    curso al arrancar) y pregunta una sola vez al final, con la lista de tareas
+    terminadas, cuáles pasan a #done.
+  done: >
+    #done T-ID también encuentra tareas en "### Tareas en curso". El agente edita
+    tasks.md directamente, porque el #done del gestor de template-ia solo mira pendientes.
+  subtask: >
+    `#subtask <T-ID|VERA-N> <texto>` equivale a `#task <texto> parent:<T-ID|VERA-N>`, con
+    la misma plantilla de redacción. Hereda `requires` del padre solo si el usuario lo
+    indica.
+options_considered:
+  - opción: "Reglas en AGENTS.md + plantilla (sin código)"
+    decisión: recomendada
+    motivo: "La sincronización ya soporta en curso y subtareas; solo falta que los asistentes sigan el flujo. Agnóstico."
+  - opción: "Usar metadata `status: en curso` en lugar de mover el bloque de sección"
+    decisión: descartada
+    motivo: "Requiere tocar el parser; la sección 'Tareas en curso' ya existe en la plantilla de template-ia y se entiende mejor al leer tasks.md."
+  - opción: "Modificar graph-prompt.py del plugin template-ia"
+    decisión: descartada
+    motivo: "Es un plugin externo; un cambio local se pierde al actualizarlo."
+affected_nodes:
+  - "AGENTS.md (reglas 8 y 9 complementadas fuera del bridge-block, nuevo #subtask)"
+  - ".agents/graph/templates/task-template.md (sección de subtareas)"
+  - "integrations/README.md (nota sobre el flujo)"
+execution_plan:
+  - "Agregar a AGENTS.md, fuera del bridge-block, la sección 'Ciclo de ejecución de tareas' con el flujo de #run/#run-all/#done y el atajo #subtask (complementa las reglas 7-9 del bridge-block sin editarlas, para que template-ia no las pise)."
+  - "Actualizar la plantilla de tareas con #subtask."
+  - "Registrar en history/ y progress.md."
+verification:
+  - "Lectura cruzada: el flujo descripto coincide con lo que ya hace la sincronización (tests existentes de en curso y subtareas)."
+  - "Primer uso real: el próximo #run del usuario debe mostrar la tarjeta En curso y terminar con la pregunta de #done."
+rollback:
+  - "Quitar la sección agregada en AGENTS.md y la línea de la plantilla."

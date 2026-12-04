@@ -1,0 +1,205 @@
+/* Componente: benchmark. Ver DESIGN.md. */
+
+.benchmark-summary {
+  margin-bottom: var(--space-4-5);
+}
+
+.benchmark-list {
+  display: grid;
+  gap: 0.0625rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-border);
+}
+
+.benchmark-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4-5);
+  padding: var(--space-3-5);
+  background: var(--color-surface);
+}
+
+.benchmark-item strong,
+.benchmark-item code,
+.benchmark-item p {
+  display: block;
+}
+
+.benchmark-item strong {
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-md) var(--font-sans);
+}
+
+.benchmark-item code {
+  margin-top: 0.3125rem;
+  color: var(--color-text-muted);
+  font: var(--text-2xs) var(--font-mono);
+}
+
+.benchmark-item p {
+  margin: 0.4375rem 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.benchmark-item small {
+  display: block;
+  margin-top: 0.3125rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.35;
+}
+
+.benchmark-item .benchmark-warning {
+  color: var(--color-warning);
+}
+
+.benchmark-item .benchmark-comparison {
+  color: var(--color-accent);
+}
+
+.benchmark-evidence {
+  margin-top: var(--space-3-5);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.8125rem;
+}
+
+.benchmark-evidence-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.benchmark-evidence-grid > div {
+  min-width: 5.75rem;
+  border: 1px solid var(--color-border);
+  padding: var(--space-2);
+  background: var(--color-surface-tint);
+}
+
+.benchmark-evidence-grid span,
+.benchmark-evidence-meta span,
+.benchmark-comparison-detail span {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+}
+
+.benchmark-evidence-grid strong {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-sm) var(--font-mono);
+}
+
+.benchmark-evidence-meta {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2-5);
+}
+
+.benchmark-evidence-meta span {
+  overflow-wrap: anywhere;
+}
+
+.benchmark-comparison-detail {
+  display: grid;
+  gap: 0.3125rem;
+  margin-top: 0.6875rem;
+  border-left: 2px solid var(--color-accent);
+  padding-left: var(--space-2-5);
+}
+
+.benchmark-comparison-detail strong {
+  color: var(--color-text);
+  font-size: var(--text-xs);
+}
+
+.benchmark-warning {
+  color: var(--color-warning);
+}
+
+.benchmark-next-action {
+  margin: var(--space-2-5) 0 0;
+  border-left: 2px solid var(--color-accent);
+  padding-left: var(--space-2-5);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.benchmark-guide {
+  margin-top: var(--space-3-5);
+  border: 1px solid var(--color-border-tint);
+  background: var(--color-surface-tint);
+  padding: var(--space-4);
+}
+
+.benchmark-guide-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4-5);
+  align-items: start;
+}
+
+.benchmark-guide-heading h3 {
+  margin: 0.1875rem 0 var(--space-1-5);
+  color: var(--color-text);
+  font: var(--weight-semibold) var(--text-xl) var(--font-sans);
+}
+
+.benchmark-guide-heading p:not(.eyebrow) {
+  max-width: 43.75rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.benchmark-code-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: var(--space-2-5);
+  margin-top: 0.9375rem;
+}
+
+.benchmark-code {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-inset);
+}
+
+.benchmark-code > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-2) var(--space-2-5);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-accent);
+  font: var(--text-2xs) var(--font-mono);
+}
+
+.benchmark-code .ghost-button {
+  padding: 0.3125rem var(--space-2);
+  font-size: var(--text-3xs);
+}
+
+.benchmark-code pre {
+  max-height: 15rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--palette-sage-300);
+  font: var(--text-2xs)/1.5 var(--font-mono);
+  white-space: pre-wrap;
+}
+
+.benchmark-code small {
+  display: block;
+  padding: 0 var(--space-3) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+}

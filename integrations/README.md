@@ -98,3 +98,13 @@ Gate `2f1dddb7`. Cada sincronización empieza leyendo Jira con una búsqueda pag
 ## Formato de las tareas
 
 Gate `e5acb67b`. Las tareas se redactan con `.agents/graph/templates/task-template.md`. Cada campo es una sección de la descripción en Jira: *Contexto, Objetivo, Alcance, Fuera de alcance, Decisiones, Criterios de aceptación, Preguntas abiertas, Pedido original* y *Datos*. Las listas separadas por ` | ` se muestran como viñetas. Si cambia el título o algún campo en `tasks.md`, en la próxima sincronización se actualizan el título y la descripción del issue: se guarda una huella en `jira-map.json` para no repetir.
+
+## Responsable de cada tarea
+
+Gate `d9145787`. Cada tarjeta del espejo queda con **«Persona asignada»**, que en la tarjeta se ve como un avatar:
+
+- Si la tarea no tiene `assignee`, va a la cuenta de `JIRA_EMAIL` (el **usuario por defecto**).
+- `assignee: <email>` en la metadata asigna a esa persona del equipo, que se busca con `GET /user/search`. Si el email no existe, o Jira no deja asignarla (por ejemplo, porque no es miembro del espacio), va al usuario por defecto y queda un aviso en el reporte y en `logs/jira-sync.log`.
+- Si cambia el `assignee` en `tasks.md`, se reasigna en la próxima sincronización. Si alguien la reasigna **en Jira**, se agrega una nota `Jira: VERA-N está asignada a <nombre> en el tablero…` y no se revierte (el backlog local manda).
+- Los issues creados en Jira (`origin: jira`) conservan la persona asignada que tienen.
+- Limitación: si un email no se encontró, la tarea queda con el usuario por defecto hasta que se cambie su `assignee`; no se reintenta en cada corrida.

@@ -10,7 +10,7 @@ Se usa cada vez que llega un `#task` (gate `e5acb67b`). Cualquier asistente que 
 
 1. **Leé el tablero.** Corré `py -3 -m integrations.jira` y revisá las notas `Jira: ...` y las tareas importadas (`origin: jira`). Puede que la tarea ya exista o que alguien haya movido algo.
 2. **Decidí el tipo de tarea:**
-   - **Trabajo sobre una tarjeta que ya existe** (corregir, completar, ajustar): va como **subtarea**, con `parent: T-...` o `parent: VERA-N`. Se crea como subtarea también en Jira.
+   - **Trabajo sobre una tarjeta que ya existe** (corregir, completar, ajustar): va como **subtarea**, con `parent: T-...` o `parent: VERA-N`. Se crea como subtarea también en Jira. El atajo es `#subtask <T-ID|VERA-N> <texto>`.
    - **Tarea distinta o segunda fase de otra**: va como **tarea nueva**, con `requires: T-...`.
 
 ## Formato
@@ -20,6 +20,7 @@ Se usa cada vez que llega un `#task` (gate `e5acb67b`). Cualquier asistente que 
     - id: T-YYYYMMDD-NNN            ← lo genera el gestor, nunca a mano
     - type: <categoría corta, ej. integration-jira, frontend, bugfix>
     - priority: <high | medium | low>   ← solo si el usuario la indicó
+    - assignee: <email de alguien del equipo>  ← solo si el usuario lo indicó; sin esto, el responsable es el usuario por defecto
     - parent: <T-ID o clave Jira>        ← solo si es subtarea
     - requires: <T-ID, T-ID>             ← dependencias
     - context: <por qué hace falta: qué pasa hoy y qué problema causa>

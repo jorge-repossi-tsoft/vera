@@ -1,0 +1,117 @@
+/* Componente: metrics. Ver DESIGN.md. */
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2-5);
+  margin-bottom: 1.75rem;
+}
+
+.metric-card {
+  min-height: 9.0625rem;
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--tone);
+  background: var(--color-surface);
+  text-align: left;
+  padding: 1.0625rem;
+  cursor: pointer;
+  transition: transform var(--duration-base),
+    background var(--duration-base);
+}
+
+.metric-card:hover {
+  transform: translateY(-0.1875rem);
+  background: var(--color-surface-raised);
+}
+
+.metric-card.red {
+  --tone: var(--color-danger);
+}
+
+.metric-card.blue {
+  --tone: var(--color-info);
+}
+
+.metric-card.green {
+  --tone: var(--color-success);
+}
+
+.metric-card.amber {
+  --tone: var(--color-warning);
+}
+
+.metric-label,
+.metric-source {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.metric-card strong {
+  display: block;
+  color: var(--color-text);
+  margin: var(--space-5) 0 1.0625rem;
+  font: var(--weight-semibold) 2.125rem var(--font-sans);
+  letter-spacing: -0.04em;
+}
+
+.metric-card strong small {
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-xs) var(--font-mono);
+  margin-left: 0.3125rem;
+}
+
+.metric-source {
+  color: var(--color-text-subtle);
+  font: var(--text-2xs) var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metric-source b {
+  color: var(--tone);
+  float: right;
+  font-size: var(--text-base);
+}
+
+.fact-row {
+  display: grid;
+  grid-template-columns: 2.375rem 1fr 1.25rem;
+  gap: var(--space-2-5);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-3-5) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  font-size: var(--text-md);
+}
+
+.fact-row:hover {
+  color: var(--color-accent);
+}
+
+.fact-row b {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
+.fact-number {
+  font: var(--weight-medium) var(--text-xs) var(--font-mono);
+}
+
+.n0 {
+  color: var(--color-danger);
+}
+
+.n1 {
+  color: var(--color-info);
+}
+
+.n2 {
+  color: var(--color-warning);
+}

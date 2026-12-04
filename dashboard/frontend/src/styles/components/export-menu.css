@@ -1,0 +1,39 @@
+/* Componente: export-menu. Ver DESIGN.md. */
+
+.export-wrap {
+  position: relative;
+}
+
+.export-menu {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  top: calc(100% + 0.625rem);
+  right: 0;
+  width: 14.6875rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-overlay);
+  padding: var(--space-2);
+  box-shadow: var(--shadow-floating);
+}
+
+.export-menu span {
+  display: block;
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+  font: var(--text-3xs) var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.export-menu a {
+  display: block;
+  padding: var(--space-2-5) var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  text-decoration: none;
+}
+
+.export-menu a:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-accent);
+}

@@ -1,0 +1,46 @@
+proposal_id: 89bf6148-d76c-47a5-80ca-83b56c633165
+task_id: T-20261204-006
+severity: medium
+title: "Modal propio para confirmar el borrado del historial (reemplaza window.confirm)"
+what_was_tried: >
+  Se revisó `dashboard/frontend/src/App.tsx`. El botón «Borrar análisis» (línea ~796,
+  clase `danger-button`) llama a `clearAnalyses()` (línea ~564), que abre
+  `window.confirm("Se borrará el historial local de VERA. No se tocarán los proyectos
+  analizados. ¿Continuar?")` y, si se acepta, hace `DELETE /api/analyses`. Los modales
+  existentes (`AnalyzeDialog`, `AnalyzeProjectDialog`) usan `.dialog-backdrop` y
+  `section.dialog` con `role="dialog"`, `aria-modal`, `aria-labelledby`, un eyebrow,
+  un `h2`, `.dialog-copy` y `.dialog-actions` con `ghost-button` «Cancelar» más el botón
+  de acción. `styles.css` tiene `.danger-button` (solo contorno rojo) y la variable `--red`.
+why_uncertain: >
+  Edita código del frontend (`edit_non_prod_file`, medium). Es un cambio chico y
+  reversible, pero el usuario lo pidió explícitamente y el proyecto pasa todo cambio de
+  código por gate.
+decisions_from_user:
+  - "Botones «Borrar historial», destacado como acción destructiva, y «Cancelar»."
+  - "El modal lleva el título «Borrar historial»."
+  - "El texto se mantiene: «Se borrará el historial local de VERA. No se tocarán los proyectos analizados. ¿Continuar?»"
+options_considered:
+  - opción: "Componente ConfirmClearDialog en App.tsx con el mismo patrón que AnalyzeDialog"
+    decisión: recomendada
+    motivo: "Reusa estilos y estructura existentes; no agrega dependencias ni archivos nuevos."
+  - opción: "Componente genérico ConfirmDialog reutilizable para cualquier confirmación"
+    decisión: descartada por ahora
+    motivo: "Hoy hay una sola confirmación; generalizar sería anticiparse. Si aparece otra, se extrae."
+  - opción: "Usar <dialog> nativo de HTML"
+    decisión: descartada
+    motivo: "Rompe la consistencia con los modales actuales, que son divs con role=dialog."
+affected_nodes:
+  - "dashboard/frontend (App.tsx, styles.css)"
+execution_plan:
+  - "Agregar el estado `confirmingClear` en App. El botón «Borrar análisis» abre el modal en vez de llamar directo a clearAnalyses()."
+  - "Quitar window.confirm de clearAnalyses(); la confirmación queda en el modal."
+  - "Nuevo componente ConfirmClearDialog (mismo patrón que AnalyzeDialog): eyebrow «HISTORIAL LOCAL», h2 «Borrar historial», texto actual en .dialog-copy, acciones «Cancelar» (ghost-button) y «Borrar historial» (botón rojo relleno)."
+  - "Accesibilidad: role=dialog, aria-modal, aria-labelledby y aria-describedby. El foco inicial va a «Cancelar» (la opción segura) y Escape cancela."
+  - "Mientras corre el DELETE, los botones quedan deshabilitados para evitar un doble envío. Si falla, el error se muestra igual que hoy (setError)."
+  - "CSS: variante `.danger-button.solid` (fondo rojo, texto oscuro, hover) junto a `.danger-button`."
+verification:
+  - "`npm run build` (tsc + vite) sin errores en dashboard/frontend."
+  - "No queda ningún `window.confirm` en dashboard/frontend/src."
+  - "Prueba manual del usuario: «Borrar análisis» abre el modal, Cancelar y Escape no borran, «Borrar historial» borra igual que antes."
+rollback:
+  - "Revertir los cambios de App.tsx y styles.css (vuelve window.confirm)."

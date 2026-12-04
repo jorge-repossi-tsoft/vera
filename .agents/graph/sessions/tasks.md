@@ -119,6 +119,7 @@
     - decisions: El backlog local manda; un estado distinto en Jira se registra como nota y no se revierte la tarjeta | Antes de crear una #task se lee el tablero | Trabajar sobre una tarjeta existente se hace con una subtarea (parent) en tasks.md y en Jira, salvo que sea una tarea distinta o una segunda fase, que va como tarea nueva con requires | Se importa todo lo que esté a nombre del usuario (creado por él o asignado a él), de todos los espacios
     - acceptance: Cuando se mueve una tarjeta en Jira → la tarea recibe una única nota con el estado del tablero y la tarjeta no se revierte | Cuando se crea una tarea en Jira a nombre del usuario → aparece en tasks.md con ID estable y clave jira | Cuando una tarea tiene parent → en Jira se crea como subtarea de la tarjeta padre | Cuando se sincroniza dos veces seguidas → no se duplican notas, tareas ni issues
     - original: revisar cuando se mueve a mano desde Jira y no cohincide con las tareas asignadas en tasks.md crear esa tarea si no existe y dejarla para la proxima vez que no pise ese cambio creado, y se haga una sincronizacion del tablero junto con las tareas asignadas y creadas a mi usuario.
+    - note: Jira: VERA-22 figura en 'En curso' en el tablero; en el backlog está completada. Cambio hecho desde Jira (2026-12-04)
 - [x] Redactar las tareas del backlog con formato profesional y reflejarlo en Jira
     - id: T-20261204-004
     - type: backlog-format
@@ -130,14 +131,62 @@
     - out_of_scope: Skill exclusiva de Claude Code | Reescribir tareas ya cerradas
     - acceptance: Un #task nuevo queda con contexto, objetivo, alcance, criterios y pedido original | Lo que el usuario no dijo va a preguntas abiertas y no se inventa | Cambiar la redacción de una tarea actualiza el issue en Jira en la siguiente sincronización | Sincronizar dos veces seguidas no genera cambios
     - original: tenemos un skill que te acomoda o redacta bien las tareas? para que queden más profesional y se entienda mejor lo que se requiere
-- [ ] VERA
-    - id: T-20261204-005
-    - jira: KAN-1
-    - origin: jira
-    - jira_project: KAN
-    - jira_type: Tarea
 ### Tareas en curso
 - [ ] <tarea en progreso si aplica>
+- [ ] Dividir App.tsx en componentes, hooks, interfaces y servicios con una arquitectura por carpetas
+    - id: T-20261204-010
+    - type: frontend-architecture
+    - requires: T-20261204-009
+    - gate: 89341087-990e-440a-8b2c-a2bf047dee1e
+    - context: dashboard/frontend/src/App.tsx tiene 2950 líneas con 23 componentes, 7 tipos, 3 helpers, 3 constantes y 22 llamadas fetch() dentro de los componentes; no hay hooks propios. Hay duplicados con AnalyzeProjectDialog.tsx (los tipos ProjectFile, AnalysisEvent y AnalysisJob, y el helper formatTime) y código sin uso: AnalyzeDialog, AnalyzeProjectDialog y AnalysisProgress definidos en App.tsx no se renderizan en ningún lado (unas 230 líneas).
+    - goal: Que el frontend del dashboard tenga una arquitectura profesional por carpetas, donde cada archivo tenga una sola responsabilidad y App.tsx quede solo como composición de la página.
+    - scope: Un componente por archivo en components/ | Tipos e interfaces compartidos en interfaces/ | Hooks propios en hooks/ | Helpers de formato en utils/ y constantes en constants/ | Unificar los tipos y helpers duplicados entre App.tsx, AnalyzeProjectDialog.tsx y RemoteView.tsx
+    - out_of_scope: Cambiar el comportamiento o el aspecto del dashboard | Cambiar la API del backend | Agregar librerías nuevas como router o estado global
+    - decisions: Organización por tipo de archivo: components/, hooks/, interfaces/ y las demás carpetas que correspondan en una arquitectura profesional | El estado y las llamadas fetch() se extraen a hooks propios y a un servicio de API en services/ | El código sin uso se elimina | components/ se organiza en subcarpetas por sección del dashboard | Se corrigen los dos textos con codificación rota de readApiPayload (aprobado en el gate)
+    - acceptance: Cuando abro App.tsx → solo compone la página y no define otros componentes | Cuando busco un tipo compartido → está definido una sola vez en interfaces/ | Cuando corro npm run build → compila sin errores | Cuando uso el dashboard → funciona y se ve igual que antes | Cuando busco componentes sin uso → no queda ninguno
+    - original: dividir app.tsx en componentes segun corresonda, si son hooks dentro de la carpeta hooks, si son interfaces dentro de una carpeta interface, y asi con lo que corresponda en una arquitectura profesional
+- [x] Reemplazar la confirmación nativa de borrado del historial por un modal del dashboard
+    - id: T-20261204-006
+    - type: frontend
+    - context: Al borrar el historial, clearAnalyses() en dashboard/frontend/src/App.tsx usa window.confirm con el texto «Se borrará el historial local de VERA. No se tocarán los proyectos analizados. ¿Continuar?». Es el diálogo nativo del navegador y no sigue el estilo del dashboard, que ya tiene modales propios (.dialog-backdrop y .dialog, usados por AnalyzeDialog y AnalyzeProjectDialog).
+    - goal: Que la confirmación de borrado del historial se muestre en un modal propio del dashboard, con el mismo texto y el mismo comportamiento.
+    - scope: Crear el modal de confirmación con el texto actual | Abrirlo desde la acción que hoy dispara window.confirm | Confirmar ejecuta el borrado actual sin cambios | Cancelar cierra el modal sin borrar nada
+    - out_of_scope: Cambiar la API DELETE /api/analyses o lo que se borra | Reemplazar otras confirmaciones o alertas del dashboard
+    - acceptance: Cuando elijo borrar el historial → se abre el modal con el texto actual y no aparece el diálogo del navegador | Cuando confirmo → el historial se borra igual que hoy | Cuando cancelo → el modal se cierra y no se borra nada | Cuando el modal está abierto → usa el mismo estilo y los mismos atributos de accesibilidad (role dialog, aria-modal) que los modales existentes
+    - decisions: Botones «Borrar historial», destacado como acción destructiva, y «Cancelar» | El modal lleva el título «Borrar historial»
+    - original: el alert con el texto «Se borrará el historial local de VERA. No se tocarán los proyectos analizados. ¿Continuar?» pasarlo a un modal
+- [x] Asignar un responsable a cada tarea y mostrarlo en su tarjeta de Jira
+    - id: T-20261204-007
+    - type: integration-jira
+    - requires: T-20261204-002
+    - context: Las 24 tarjetas del espacio VERA están sin persona asignada y tasks.md no tiene un campo para indicar quién es responsable de cada tarea, así que en el tablero no se ve de quién es cada una.
+    - goal: Que cada tarea tenga un responsable visible en su tarjeta de Jira: por defecto el usuario de la integración, o la persona del equipo que se indique por email.
+    - scope: Campo de responsable en la metadata de la tarea, indicado por email | Asignar al usuario por defecto cuando la tarea no indica responsable | Buscar en Jira a la persona del equipo por su email y asignarla a la tarjeta | Actualizar la tarjeta cuando cambia el responsable en tasks.md
+    - out_of_scope: Invitar o crear usuarios en Jira | Cambiar permisos o miembros del espacio
+    - acceptance: Cuando se crea una tarea sin responsable → la tarjeta queda asignada al usuario por defecto | Cuando la tarea indica el email de alguien del equipo → la tarjeta muestra a esa persona | Cuando cambia el email en tasks.md → la tarjeta cambia de responsable en la siguiente sincronización | Cuando el email no corresponde a nadie del equipo → la tarjeta queda asignada al usuario por defecto, se avisa y la sincronización sigue funcionando | Cuando alguien cambia la persona asignada en Jira → la tarea recibe una nota y la tarjeta no se revierte
+    - decisions: Se usa el campo nativo de Jira «Persona asignada» (avatar en la tarjeta), no una etiqueta | El usuario por defecto es la cuenta configurada en JIRA_EMAIL | Se asignan también las tarjetas que ya existen | Si el email no existe en el equipo, la tarjeta va al usuario por defecto | Si alguien cambia la persona asignada en Jira, se deja una nota en tasks.md, como con los estados
+    - original: agregar a las card de JIRA un tag que muestre o se pueda elegir el responsable de la tarea, ya sea para asignar a alguien ( usuario por defecto ) o algun usuario por mail que exista en el equipo.
+- [x] Mostrar en curso las tareas que se ejecutan, confirmar su cierre con el usuario y agregar el atajo de subtareas
+    - id: T-20261204-008
+    - type: graph-workflow
+    - requires: T-20261204-003
+    - context: Hoy #run ejecuta la tarea y la marca [x] de una: en Jira pasa directo de Por hacer a Listo sin verse En curso, y el cierre no se le consulta al usuario. Para crear una subtarea hay que recordar agregar parent en el #task; no hay un atajo.
+    - goal: Que al ejecutar una tarea se vea En curso en el backlog y en Jira, que el cierre lo confirme el usuario y que crear subtareas sea un comando simple.
+    - scope: #run mueve la tarea a «Tareas en curso» antes de ejecutarla | Al terminar, el agente muestra el resultado y pregunta si la pasa a #done | Si el usuario confirma, queda [x] y en Jira pasa a Listo; si no, sigue en curso | Nuevo atajo #subtask T-ID texto, equivalente a #task con parent | Documentarlo en AGENTS.md y en la plantilla de tareas
+    - out_of_scope: Modificar el plugin template-ia (graph-prompt.py) | Cambiar el código de la sincronización con Jira, que ya soporta en curso y subtareas
+    - decisions: Al ejecutar #run la tarea pasa momentáneamente a En curso, en tasks.md y en Jira | Al terminar se le consulta al usuario si se pasa a #done | El atajo para crear subtareas es #subtask
+    - acceptance: Cuando ejecuto #run T-ID → antes de empezar la tarea pasa a «Tareas en curso» y su tarjeta a En curso | Cuando la tarea termina → el agente muestra el resultado y pregunta si la paso a #done | Cuando confirmo → la tarea queda [x] y la tarjeta pasa a Listo | Cuando no confirmo → la tarea sigue en curso | Cuando escribo #subtask T-ID texto → se crea una tarea con parent T-ID que en Jira queda como subtarea
+    - original: cuando el usuario ejecuta el #run se deberia pasar momentaneamente a «en curso» no recuerdo como estaba especificado aca con las tareas, y si se termino consultar si se pasa a #done directamente, y decime si existe algo para crear una subtarea que no lo recuerdo / la mejora del run hacela
+- [x] Crear el sistema de variables de diseño del dashboard y separar sus estilos por responsabilidad
+    - id: T-20261204-009
+    - type: frontend-design-system
+    - context: dashboard/frontend/src/styles.css tiene 2271 líneas en un solo archivo. El root define 11 colores, usados 257 veces, pero hay 67 colores hex escritos a mano (104 usos), con grises casi iguales como #65717a y #68747b y variantes con transparencia de los colores de marca. Además hay 35 combinaciones distintas de font, 15 tamaños de letra, 101 valores de espaciado, 6 sombras y 5 z-index sueltos. border-radius casi no se usa (4 veces: 50% y 1px) porque el diseño actual es de esquinas rectas.
+    - goal: Que colores, tipografía, espaciados, sombras, capas y tiempos de animación salgan de variables en el root con nombres por función, que los estilos queden separados por responsabilidad y que el sistema quede documentado siguiendo la guía de Impeccable.
+    - scope: Variables en el root para colores por función: fondos, superficies, texto, bordes, marca y estados | Unificar colores casi iguales y las variantes con transparencia | Escala tipográfica y escala de espaciado | Variables para sombras, z-index y duraciones de transición | Separar los estilos por responsabilidad: variables, base y componentes | Documentar el sistema en DESIGN.md (formato de Impeccable): qué variable usar y para qué
+    - out_of_scope: Rediseñar el dashboard o cambiar la paleta | Cambiar las tipografías Roboto y DM Mono | Cambiar la lógica de los componentes React
+    - acceptance: Cuando busco colores hex fuera del root → solo quedan casos justificados y documentados | Cuando reviso el root → las variables tienen nombres por función (ej. --color-accent), no por valor | Cuando abro el dashboard → se ve igual que antes, salvo las unificaciones de color que se aprueben | Cuando corro npm run build → compila sin errores | Cuando leo DESIGN.md → explica cada grupo de variables y cuándo usarlo
+    - decisions: Se crea la escala de border-radius small/base/big aunque hoy casi no se use | display no se vuelve variable: se documentan patrones de layout reutilizables | Los estilos se dividen en archivos: variables, base y uno por componente | Al unificar colores casi iguales se aceptan cambios mínimos de tono | Las medidas pasan a rem | Dividir App.tsx en componentes queda como tarea aparte (T-20261204-010)
+    - original: crear y separar responsabilidades tanto en colores como componentes / crear variables de colores y patrones si se repiten en el css / por ejemplo si hay un border-radius 16px en varios lugares crear una variable / --border-radius-base 1rem / --border-radius-small .5rem / --border-radius-big 1.5rem / --display grid | flex | block / --bg-primary #c8f56a / son ejemplos pero tomemos lo que nos puede aplicar impeccable, enseñarnos y crearlo / implementarlos en un root
 
 ### Tareas completadas (referenciar en `progress.md`)
 - [x] Cambiar la tipografía del dashboard a Roboto
@@ -217,6 +266,12 @@
 
 ### Tareas salteadas (con motivo)
 - [-] <tarea salteada> - motivo: <por qué se salteó> (<fecha>)
+- [-] VERA - motivo: era una prueba (2026-12-04)
+    - id: T-20261204-005
+    - jira: KAN-1
+    - origin: jira
+    - jira_project: KAN
+    - jira_type: Tarea
 
 ## Convención
 Cada tarea que un agente tome de acá debe, al completarse, dejar rastro en

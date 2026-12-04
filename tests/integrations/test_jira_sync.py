@@ -4,7 +4,7 @@ import re
 import urllib.error
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -73,24 +73,36 @@ class FakeJira:
         self.issues: dict[str, dict] = {}
         self.calls: list[tuple[str, str, object]] = []
         self._counters: dict[str, int] = {}
+        self.users = {
+            "a1": {"accountId": "a1", "displayName": "Tester", "emailAddress": "dev@example.com", "accountType": "atlassian", "active": True},
+            "a2": {"accountId": "a2", "displayName": "Ana", "emailAddress": "ana@example.com", "accountType": "atlassian", "active": True},
+            "a3": {"accountId": "a3", "displayName": "Beto", "emailAddress": "beto@example.com", "accountType": "atlassian", "active": True},
+        }
+        self.unassignable: set[str] = set()
 
-    def add_issue(self, project="VERA", summary="Tarea manual", status="new", type_id="4", parent=None, labels=None, mine=True, description=None) -> str:
+    def add_issue(self, project="VERA", summary="Tarea manual", status="new", type_id="4", parent=None, labels=None, mine=True, description=None, assignee=None) -> str:
         self._counters[project] = self._counters.get(project, 0) + 1
         key = f"{project}-{self._counters[project]}"
         self.issues[key] = {
             "project": project, "summary": summary, "labels": list(labels or []), "type": type_id, "status": status,
-            "comments": [], "parent": parent, "description": description, "mine": mine,
+            "comments": [], "parent": parent, "description": description, "mine": mine, "assignee": assignee,
         }
         return key
 
     def __call__(self, request, _timeout):
         method = request.get_method()
-        path = urlparse(request.full_url).path.removeprefix("/rest/api/3/")
+        url = urlparse(request.full_url)
+        path = url.path.removeprefix("/rest/api/3/")
         body = json.loads(request.data) if request.data else None
         self.calls.append((method, path, body))
         assert request.get_header("Authorization", "").startswith("Basic ")
-        result = self._route(method, path, body)
+        result = self._route(method, path, body, parse_qs(url.query))
         return 200, (json.dumps(result).encode() if result is not None else b"")
+
+    def _check_assignable(self, account_id: str | None) -> None:
+        if account_id in self.unassignable:
+            payload = json.dumps({"errors": {"assignee": f"User '{account_id}' cannot be assigned issues."}}).encode()
+            raise urllib.error.HTTPError("https://demo.atlassian.net", 400, "Bad Request", {}, io.BytesIO(payload))
 
     def _as_search(self, key: str) -> dict:
         issue = self.issues[key]
@@ -100,12 +112,16 @@ class FakeJira:
                 "summary": issue["summary"], "status": STATUSES[issue["status"]], "labels": issue["labels"],
                 "issuetype": {"name": TYPE_NAMES[issue["type"]]}, "parent": {"key": issue["parent"]} if issue["parent"] else None,
                 "project": {"key": issue["project"]}, "description": issue["description"],
+                "assignee": {k: self.users[issue["assignee"]][k] for k in ("accountId", "displayName")} if issue["assignee"] else None,
             },
         }
 
-    def _route(self, method, path, body):
+    def _route(self, method, path, body, query):
         if (method, path) == ("GET", "myself"):
-            return {"accountId": "a1", "displayName": "Tester"}
+            return self.users["a1"]
+        if (method, path) == ("GET", "user/search"):
+            wanted = query["query"][0].lower()
+            return [user for user in self.users.values() if wanted in user["emailAddress"]]
         if (method, path) == ("GET", "project/VERA"):
             return {"key": "VERA", "name": "VERA", "issueTypes": [
                 {"id": "1", "name": "Subtask", "subtask": True, "hierarchyLevel": -1},
@@ -125,15 +141,22 @@ class FakeJira:
             return {"issues": [self._as_search(k) for k in keys], "isLast": True}
         if (method, path) == ("POST", "issue"):
             fields = body["fields"]
+            assignee = (fields.get("assignee") or {}).get("accountId")
+            self._check_assignable(assignee)
             key = self.add_issue(
                 project=fields["project"]["key"], summary=fields["summary"], type_id=fields["issuetype"]["id"],
                 parent=(fields.get("parent") or {}).get("key"), labels=fields["labels"], description=fields["description"],
+                assignee=assignee,
             )
             return {"id": key, "key": key}
-        match = re.fullmatch(r"issue/([A-Z]+-\d+)(/transitions|/comment)?", path)
+        match = re.fullmatch(r"issue/([A-Z]+-\d+)(/transitions|/comment|/assignee)?", path)
         if match:
             issue = self.issues[match.group(1)]
             suffix = match.group(2)
+            if method == "PUT" and suffix == "/assignee":
+                self._check_assignable(body["accountId"])
+                issue["assignee"] = body["accountId"]
+                return None
             if method == "GET" and suffix is None:
                 return {"fields": {"status": STATUSES[issue["status"]]}}
             if method == "GET" and suffix == "/transitions":
@@ -546,6 +569,118 @@ def test_sync_once_writes_tasks_file_preserving_crlf(tmp_path: Path, monkeypatch
     assert "\n" not in raw.replace("\r\n", "")
     assert "Creada en Jira" in raw
     assert report.count("import") == 1
+
+
+# --- responsable (T-20261204-007) ---------------------------------------------------
+WITH_ANA = TASKS_MD.replace("    - priority: high\n", "    - priority: high\n    - assignee: Ana@Example.com\n")
+
+
+def _key_of(fake: FakeJira, task_id: str) -> str:
+    return next(k for k, i in fake.issues.items() if i["summary"].startswith(f"[{task_id}]"))
+
+
+def test_new_cards_are_assigned_to_the_default_user(tmp_path: Path) -> None:
+    fake = FakeJira()
+
+    _full_sync(fake, tmp_path / "map.json", TASKS_MD)
+
+    assert {issue["assignee"] for issue in fake.issues.values()} == {"a1"}
+
+
+def test_card_is_assigned_to_the_team_member_given_by_email(tmp_path: Path) -> None:
+    fake = FakeJira()
+
+    _full_sync(fake, tmp_path / "map.json", WITH_ANA)
+
+    assert fake.issues[_key_of(fake, "T-20261204-002")]["assignee"] == "a2"
+    assert fake.issues[_key_of(fake, "T-20261204-003")]["assignee"] == "a1"
+
+
+def test_changing_the_email_in_the_backlog_reassigns_the_card_once(tmp_path: Path) -> None:
+    fake = FakeJira()
+    text, _ = _full_sync(fake, tmp_path / "map.json", WITH_ANA)
+
+    _text, report = _full_sync(fake, tmp_path / "map.json", text.replace("Ana@Example.com", "beto@example.com"))
+    _text, again = _full_sync(fake, tmp_path / "map.json", text.replace("Ana@Example.com", "beto@example.com"))
+
+    assert fake.issues[_key_of(fake, "T-20261204-002")]["assignee"] == "a3"
+    assert report.count("assign") == 1 and again.count("assign") == 0
+
+
+def test_unknown_email_falls_back_to_the_default_user_and_warns_once(tmp_path: Path) -> None:
+    fake = FakeJira()
+    unknown = WITH_ANA.replace("Ana@Example.com", "nadie@example.com")
+
+    text, report = _full_sync(fake, tmp_path / "map.json", unknown)
+    calls = len(fake.calls)
+    _text, again = _full_sync(fake, tmp_path / "map.json", text)
+
+    assert fake.issues[_key_of(fake, "T-20261204-002")]["assignee"] == "a1"
+    assert any("nadie@example.com" in warning for warning in report.warnings)
+    assert again.warnings == [] and len(fake.calls) == calls + 1  # solo la lectura del tablero
+
+
+def test_member_that_cannot_be_assigned_falls_back_to_the_default_user(tmp_path: Path) -> None:
+    fake = FakeJira()
+    fake.unassignable.add("a2")
+
+    _text, report = _full_sync(fake, tmp_path / "map.json", WITH_ANA)
+
+    assert fake.issues[_key_of(fake, "T-20261204-002")]["assignee"] == "a1"
+    assert any("no permitió asignar" in warning for warning in report.warnings)
+
+
+def test_existing_cards_without_assignee_are_assigned_once(tmp_path: Path) -> None:
+    fake = FakeJira()
+    _engine(fake, tmp_path / "map.json").run(parse_tasks(TASKS_MD), "")
+    data = json.loads((tmp_path / "map.json").read_text(encoding="utf-8"))
+    for entry in data["projects"]["VERA"]["issues"].values():  # como quedaron antes de esta tarea
+        entry.pop("assignee"), entry.pop("assignee_spec")
+    (tmp_path / "map.json").write_text(json.dumps(data), encoding="utf-8")
+    for issue in fake.issues.values():
+        issue["assignee"] = None
+
+    first = _engine(fake, tmp_path / "map.json").run(parse_tasks(TASKS_MD), "")
+    second = _engine(fake, tmp_path / "map.json").run(parse_tasks(TASKS_MD), "")
+
+    assert first.count("assign") == 2 and second.count("assign") == 0
+    assert {issue["assignee"] for issue in fake.issues.values()} == {"a1"}
+
+
+def test_reassignment_in_jira_adds_a_note_once_and_is_not_reverted(tmp_path: Path) -> None:
+    fake = FakeJira()
+    text, _ = _full_sync(fake, tmp_path / "map.json", TASKS_MD)
+    key = _key_of(fake, "T-20261204-002")
+    fake.issues[key]["assignee"] = "a3"  # alguien la reasignó en el tablero
+
+    text, report = _full_sync(fake, tmp_path / "map.json", text)
+    text_again, again = _full_sync(fake, tmp_path / "map.json", text)
+
+    task = next(task for task in parse_tasks(text) if task.id == "T-20261204-002")
+    assert task.notes[-1] == f"Jira: {key} está asignada a Beto en el tablero; en el backlog el responsable es el usuario por defecto. Cambio hecho desde Jira (2026-12-05)"
+    assert fake.issues[key]["assignee"] == "a3"
+    assert report.count("pull-note") == 1 and again.count("pull-note") == 0 and text_again == text
+    assert not any("Jira:" in comment for comment in fake.issues[key]["comments"])
+
+
+def test_cards_created_in_jira_keep_their_own_assignee(tmp_path: Path) -> None:
+    fake = FakeJira()
+    key = fake.add_issue(summary="Creada en Jira", assignee="a2")
+
+    _full_sync(fake, tmp_path / "map.json", TASKS_MD)
+    _full_sync(fake, tmp_path / "map.json", TASKS_MD)
+
+    assert fake.issues[key]["assignee"] == "a2"
+    assert fake.writes_to(key) == []
+
+
+def test_find_user_by_email_handles_hidden_emails() -> None:
+    def hidden(_request, _timeout):
+        return 200, json.dumps([{"accountId": "x9", "displayName": "Oculta", "accountType": "atlassian", "active": True}]).encode()
+
+    user = JiraClient(_config(), transport=hidden).find_user_by_email("oculta@example.com")
+
+    assert user["accountId"] == "x9"
 
 
 # --- seguridad y configuración ---------------------------------------------------

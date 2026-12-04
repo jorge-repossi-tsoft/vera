@@ -6,7 +6,21 @@
   "facts": [
     "Una corrida real persistida.",
     "Diez métricas con fuente, fórmula y período.",
-    "La API expone /health y /api/dashboard."
+    "La API expone /health y /api/dashboard.",
+    "El borrado del historial se confirma con un modal propio (ConfirmClearDialog en dashboard/frontend/src/App.tsx, foco inicial en Cancelar, Escape cancela, botón destructivo .danger-button.solid) en vez de window.confirm (T-20261204-006).",
+    "Estilos del dashboard: dashboard/frontend/src/styles.css es un índice de imports (tokens → base → layout → components/* → responsive). Todos los valores salen de src/styles/tokens.css (paleta --palette-* + semánticos --color-*, --text-*, --space-*, --radius-*, --shadow-*, --z-*, --duration-*), en rem salvo bordes/outline/@media. Sistema documentado en DESIGN.md (raíz) + .impeccable/design.json (T-20261204-009).",
+    "Arquitectura del frontend (T-20261204-010): App.tsx solo compone la página. Tipos compartidos en src/interfaces/ (snapshot, analysis, navigation, remote), constantes en src/constants/, formato en src/utils/format.ts, fetch() únicamente en src/services/ (api, dashboard, analyses, actions, integrations), estado y efectos en src/hooks/ (useDashboardSnapshot, useAnalysisJob, useProjectActions, useSectionRows, useRemoteIntegrations, useRemoteView) y un componente por archivo en src/components/<sección>/ (common, layout, home, sections, security, scalability, benchmark, analysis, remote, history)."
   ],
-  "links": ["dashboard/phase-7", "project-pilot", "analysis", "security", "improvements", "capabilities"]
+  "links": [
+    "dashboard/phase-7",
+    "project-pilot",
+    "analysis",
+    "security",
+    "improvements",
+    "capabilities"
+  ],
+  "history": {
+    "last_updated": "2026-12-04",
+    "reason": "T-20261204-010 — App.tsx dividido en componentes, hooks, servicios e interfaces"
+  }
 }

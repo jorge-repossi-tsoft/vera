@@ -1,0 +1,191 @@
+/*
+ * Tokens de diseño del dashboard VERA (T-20261204-009). Documentación: DESIGN.md.
+ *
+ * Dos capas:
+ *   1. Paleta (--palette-*): valores crudos. Es la única fuente de verdad de cada color.
+ *   2. Semánticos (--color-*, --text-*, --space-*, ...): lo que usan los componentes, nombrado
+ *      por función. Para cambiar un color de marca se toca la paleta y todo se actualiza.
+ *
+ * Medidas en rem (1rem = 16px): respetan el tamaño de letra que elija el usuario en el navegador.
+ * Excepción: anchos de borde y outline siguen en px para que las líneas finas no se vean borrosas.
+ */
+:root {
+  /* ======================================================================= 1. Paleta */
+
+  /* Tinta: fondos y superficies, de la más oscura a la más clara */
+  --palette-ink-950: #0c0f12;
+  --palette-ink-925: #0e1316;
+  --palette-ink-920: #101419;
+  --palette-ink-900: #13181d;
+  --palette-ink-875: #151c20;
+  --palette-ink-850: #182027;
+  --palette-ink-825: #1a232a;
+  --palette-ink-800: #242d33;
+  --palette-ink-750: #2a333a;
+
+  /* Musgo: superficies y bordes teñidos de verde */
+  --palette-moss-950: #111a19;
+  --palette-moss-900: #1a241f;
+  --palette-moss-800: #1a3425;
+  --palette-moss-600: #365047;
+
+  /* Pizarra: bordes de contraste */
+  --palette-slate-600: #4a5c57;
+  --palette-slate-550: #52635f;
+
+  /* Grises: texto, del más apagado al más claro */
+  --palette-gray-700: #4a565d;
+  --palette-gray-650: #58646a;
+  --palette-gray-600: #5f6c71;
+  --palette-gray-550: #65717a;
+  --palette-gray-500: #6e797b;
+  --palette-gray-450: #89949b;
+  --palette-gray-400: #8e9a9c;
+  --palette-gray-350: #9ba5a9;
+  --palette-gray-300: #aeb8b7;
+  --palette-gray-250: #bac1c0;
+
+  /* Salvia y menta: texto sobre superficies teñidas y bloques de código */
+  --palette-sage-400: #a5b1a9;
+  --palette-sage-300: #c1d1c8;
+  --palette-sage-250: #c7d7c5;
+  --palette-mint-300: #b9e5c2;
+
+  /* Crema: texto principal */
+  --palette-cream: #e8e5dc;
+
+  /* Marca y estados */
+  --palette-lime-400: #c8f56a;
+  --palette-lime-200: #ddff93;
+  --palette-red-400: #ff746d;
+  --palette-red-300: #ff958f;
+  --palette-red-100: #ffc1bd;
+  --palette-wine-900: #351f25;
+  --palette-green-400: #72dbad;
+  --palette-amber-400: #f4b95e;
+  --palette-blue-400: #67a9ff;
+  --palette-scrim: #050709;
+
+  /* ======================================================================= 2. Color semántico */
+
+  /* Superficies */
+  --color-bg: var(--palette-ink-950);
+  --color-surface-sunken: var(--palette-ink-920);
+  --color-surface-inset: var(--palette-ink-925);
+  --color-surface: var(--palette-ink-900);
+  --color-surface-overlay: var(--palette-ink-875);
+  --color-surface-raised: var(--palette-ink-850);
+  --color-surface-selected: var(--palette-ink-825);
+  --color-surface-tint: var(--palette-moss-950);
+  --color-surface-tint-strong: var(--palette-moss-900);
+  --color-track: var(--palette-ink-800);
+  --color-scrim: color-mix(in srgb, var(--palette-scrim) 80%, transparent);
+  --color-scrim-soft: color-mix(in srgb, var(--palette-scrim) 66.67%, transparent);
+
+  /* Bordes */
+  --color-border: var(--palette-ink-750);
+  --color-border-strong: var(--palette-slate-550);
+  --color-border-overlay: var(--palette-slate-600);
+  --color-border-tint: var(--palette-moss-600);
+  --color-border-chip: var(--palette-gray-650);
+
+  /* Texto (de mayor a menor énfasis) */
+  --color-text: var(--palette-cream);
+  --color-text-soft: var(--palette-gray-250);
+  --color-text-secondary: var(--palette-gray-300);
+  --color-text-tertiary: var(--palette-gray-350);
+  --color-text-muted: var(--palette-gray-450);
+  --color-text-subtle: var(--palette-gray-550);
+  --color-text-disabled: var(--palette-gray-500);
+  --color-text-ghost: var(--palette-gray-650);
+  --color-text-tint: var(--palette-sage-400);
+
+  /* Acento (lima) */
+  --color-accent: var(--palette-lime-400);
+  --color-accent-hover: var(--palette-lime-200);
+  --color-on-accent: var(--palette-ink-950);
+  --color-accent-halo: color-mix(in srgb, var(--palette-lime-400) 9.41%, transparent);
+  --color-focus-ring: color-mix(in srgb, var(--palette-lime-400) 33.33%, transparent);
+
+  /* Estados */
+  --color-danger: var(--palette-red-400);
+  --color-danger-hover: var(--palette-red-300);
+  --color-danger-text: var(--palette-red-100);
+  --color-danger-surface: var(--palette-wine-900);
+  --color-danger-wash: color-mix(in srgb, var(--palette-red-400) 7.84%, transparent);
+  --color-danger-line-soft: color-mix(in srgb, var(--palette-red-400) 29.02%, transparent);
+  --color-danger-line: color-mix(in srgb, var(--palette-red-400) 40%, transparent);
+  --color-success: var(--palette-green-400);
+  --color-success-text: var(--palette-mint-300);
+  --color-success-surface: var(--palette-moss-800);
+  --color-success-line: color-mix(in srgb, var(--palette-green-400) 40%, transparent);
+  --color-warning: var(--palette-amber-400);
+  --color-warning-line: color-mix(in srgb, var(--palette-amber-400) 40%, transparent);
+  --color-info: var(--palette-blue-400);
+  --color-info-line: color-mix(in srgb, var(--palette-blue-400) 40%, transparent);
+
+  /* ======================================================================= 3. Tipografía */
+  --font-sans: "Roboto", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  --text-3xs: 0.5625rem; /*  9px */
+  --text-2xs: 0.625rem; /* 10px */
+  --text-xs: 0.6875rem; /* 11px */
+  --text-sm: 0.75rem; /* 12px */
+  --text-md: 0.8125rem; /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-lg: 0.9375rem; /* 15px */
+  --text-xl: 1rem; /* 16px */
+  --text-2xl: 1.125rem; /* 18px */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-snug: 1.45;
+  --leading-normal: 1.5;
+
+  --tracking-wide: 0.08em;
+  --tracking-wider: 0.12em;
+
+  /* ======================================================================= 4. Espaciado (base 4px) */
+  --space-1: 0.25rem; /*  4px */
+  --space-1-5: 0.375rem; /*  6px */
+  --space-2: 0.5rem; /*  8px */
+  --space-2-5: 0.625rem; /* 10px */
+  --space-3: 0.75rem; /* 12px */
+  --space-3-5: 0.875rem; /* 14px */
+  --space-4: 1rem; /* 16px */
+  --space-4-5: 1.125rem; /* 18px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
+
+  /* ======================================================================= 5. Forma */
+  --radius-small: 0.5rem;
+  --radius-base: 1rem;
+  --radius-big: 1.5rem;
+  --radius-round: 50%;
+
+  /* ======================================================================= 6. Profundidad */
+  --shadow-popover: 0 0.75rem 1.875rem #00000055;
+  --shadow-floating: 0 1.125rem 3.125rem #00000066;
+  --shadow-drawer: -1.25rem 0 4.375rem #00000066;
+  --shadow-dialog: 0 1.375rem 5rem #00000088;
+  --shadow-accent-halo: 0 0 0 0.1875rem var(--color-accent-halo);
+
+  --z-popover: 4;
+  --z-sticky: 5;
+  --z-dropdown: 12;
+  --z-dialog: 20;
+  --z-drawer: 30;
+
+  /* ======================================================================= 7. Movimiento */
+  --duration-fast: 160ms;
+  --duration-base: 180ms;
+  --duration-slow: 350ms;
+  --ease-out: ease-out;
+}

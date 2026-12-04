@@ -1,0 +1,131 @@
+/* Componente: charts. Ver DESIGN.md. */
+
+.risk-fill.amber {
+  background: var(--color-warning);
+}
+
+.coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2-5);
+  margin-bottom: var(--space-2-5);
+}
+
+.coverage-card {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: var(--space-4-5);
+}
+
+.coverage-card h2 {
+  margin: var(--space-4) 0 var(--space-2);
+  font: var(--weight-medium) var(--text-base) var(--font-sans);
+  color: var(--color-text);
+}
+
+.coverage-card > strong {
+  display: block;
+  font: var(--weight-semibold) 1.875rem var(--font-sans);
+  color: var(--color-text);
+}
+
+.coverage-card p {
+  margin: var(--space-2-5) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.risk-bars {
+  margin-top: 1.875rem;
+}
+
+.risk-row {
+  margin-bottom: 1.4375rem;
+}
+
+.risk-row > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.risk-row strong {
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-sm) var(--font-mono);
+}
+
+.risk-track,
+.bar-track {
+  height: 0.4375rem;
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+.risk-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-danger);
+}
+
+.risk-fill.blue {
+  background: var(--color-info);
+}
+
+.risk-fill.muted {
+  background: var(--palette-gray-650);
+}
+
+.chart {
+  padding: var(--space-3-5) 0 var(--space-1-5);
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 4.0625rem 1fr 4.6875rem;
+  gap: 0.6875rem;
+  align-items: center;
+  margin: 1.0625rem 0;
+  color: var(--color-text-muted);
+  font: var(--text-2xs) var(--font-mono);
+}
+
+.bar-row strong {
+  color: var(--color-text);
+  text-align: right;
+  font-weight: var(--weight-regular);
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--color-accent);
+  min-width: 0.125rem;
+}
+
+.stat-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.0625rem;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+}
+
+.stat-item {
+  background: var(--color-surface);
+  padding: var(--space-4-5) 0.8125rem;
+}
+
+.stat-item span {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.stat-item strong {
+  display: block;
+  color: var(--color-text);
+  margin-top: var(--space-2);
+  font: var(--weight-semibold) 1.5625rem var(--font-sans);
+}

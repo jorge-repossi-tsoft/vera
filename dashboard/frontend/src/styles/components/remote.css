@@ -1,0 +1,292 @@
+/* Componente: remote. Ver DESIGN.md. */
+
+.remote-inline-error {
+  margin: 0;
+  color: var(--color-warning);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+}
+
+.remote-mode-options {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2-5) var(--space-4-5);
+  padding: var(--space-2) 0 0.125rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  overflow-x: auto;
+}
+
+.remote-mode-options label,
+.remote-mode-option {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4375rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.remote-mode-options input {
+  accent-color: var(--color-accent);
+}
+
+.remote-mode-options input[type="radio"] {
+  display: inline-block;
+  margin: 0;
+}
+
+.remote-connect {
+  margin-bottom: var(--space-4-5);
+}
+
+.remote-form {
+  display: grid;
+  grid-template-columns: 1.15fr 1.7fr 0.9fr 1.2fr auto;
+  gap: var(--space-2-5);
+  align-items: end;
+}
+
+.remote-form label {
+  display: grid;
+  gap: 0.4375rem;
+  color: var(--color-text-muted);
+  font: var(--text-2xs) var(--font-mono);
+  text-transform: uppercase;
+}
+
+.remote-form input,
+.remote-form select {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-inset);
+  color: var(--color-text);
+  padding: var(--space-2-5);
+  outline: none;
+  font: var(--text-sm) var(--font-mono);
+}
+
+.remote-form input:focus,
+.remote-form select:focus {
+  border-color: var(--color-accent);
+}
+
+.remote-run {
+  height: 2.25rem;
+  white-space: nowrap;
+}
+
+.remote-error {
+  margin: 0.9375rem 0 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.remote-summary {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 0.0625rem;
+  margin-bottom: var(--space-4-5);
+  border: 1px solid var(--color-border);
+  background: var(--color-border);
+}
+
+.remote-summary > div {
+  min-height: 4.8125rem;
+  padding: 0.9375rem;
+  background: var(--color-surface);
+}
+
+.remote-summary span,
+.remote-summary small {
+  display: block;
+  color: var(--color-text-muted);
+  font: var(--text-2xs) var(--font-mono);
+  text-transform: uppercase;
+}
+
+.remote-summary strong {
+  display: block;
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-xl) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.remote-summary > div:not(:first-child) strong {
+  color: var(--color-accent);
+  font-size: 1.5625rem;
+}
+
+.remote-grid {
+  display: grid;
+  grid-template-columns: minmax(16.25rem, 0.75fr) minmax(0, 1.6fr);
+  gap: var(--space-4-5);
+  align-items: start;
+}
+
+.remote-search {
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--color-border);
+  padding: 0.5625rem;
+}
+
+.remote-file-list {
+  display: grid;
+  gap: 0.0625rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-border);
+}
+
+.remote-file {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  border: 0;
+  border-left: 2px solid transparent;
+  padding: 0.8125rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.remote-file:hover,
+.remote-file.active {
+  border-left-color: var(--color-accent);
+  background: var(--color-surface-raised);
+}
+
+.remote-file strong,
+.remote-file small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.remote-file strong {
+  font: var(--weight-medium) var(--text-sm) var(--font-sans);
+}
+
+.remote-file small {
+  margin-top: 0.3125rem;
+  color: var(--color-text-muted);
+  font: var(--text-2xs) var(--font-mono);
+}
+
+.remote-file b {
+  color: var(--color-accent);
+  font-size: var(--text-2xl);
+}
+
+.diff-code {
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-inset);
+  font: var(--text-xs) var(--font-mono);
+}
+
+.diff-line {
+  display: grid;
+  grid-template-columns: 2.625rem 2.625rem minmax(0, 1fr);
+  gap: var(--space-2);
+  min-height: 1.5rem;
+  padding: var(--space-1) 0.5625rem;
+  color: var(--color-text-tertiary);
+  white-space: pre;
+}
+
+.diff-line > span {
+  color: var(--color-text-ghost);
+  text-align: right;
+  user-select: none;
+}
+
+.diff-line code {
+  color: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-line.add {
+  background: var(--color-success-surface);
+  color: var(--color-success-text);
+}
+
+.diff-line.remove {
+  background: var(--color-danger-surface);
+  color: var(--color-danger-text);
+}
+
+.remote-findings {
+  margin-top: var(--space-4-5);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.9375rem;
+}
+
+.remote-findings article {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.remote-findings article strong {
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-md) var(--font-sans);
+}
+
+.remote-findings article p,
+.remote-findings article small {
+  display: block;
+  margin: 0.3125rem 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.remote-no-findings {
+  margin-top: var(--space-4-5);
+}
+
+.remote-limitations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3-5);
+  margin-top: var(--space-4-5);
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.8125rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.remote-limitations strong {
+  color: var(--color-text);
+}
+
+.remote-empty {
+  margin-top: var(--space-4-5);
+}
+
+.remote-ref-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2-5);
+}
+
+.remote-only-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.9375rem;
+  margin-bottom: 1.5625rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.9375rem;
+  color: var(--color-text-muted);
+  font: var(--text-xs) var(--font-mono);
+}
+
+.remote-only-toolbar strong {
+  color: var(--color-text);
+  letter-spacing: var(--tracking-wider);
+}

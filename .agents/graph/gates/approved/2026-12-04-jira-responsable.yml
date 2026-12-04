@@ -1,0 +1,61 @@
+proposal_id: d9145787-4a5a-4d5d-9bec-8e884989cf1f
+task_id: T-20261204-007
+severity: high
+title: "Responsable de cada tarea como «Persona asignada» en Jira"
+what_was_tried: >
+  Antes de registrar la tarea se leyó el tablero: las 24 tarjetas del espacio VERA
+  están sin persona asignada. La sincronización ya soporta crear y actualizar issues
+  graph-* y dejar notas en tasks.md cuando el tablero cambia (gates deaa3c82, e5acb67b
+  y 2f1dddb7).
+why_uncertain: >
+  Agrega escrituras nuevas en Jira (asignar personas a issues graph-*) y una lectura
+  nueva (buscar usuarios por email), así que amplía el alcance de jira_task_sync en
+  policy.yml (high). Asignar las 24 tarjetas existentes es una escritura masiva, aunque
+  reversible.
+decisions_from_user:
+  - "Se usa el campo nativo «Persona asignada» (avatar en la tarjeta), no una etiqueta."
+  - "El usuario por defecto es la cuenta de JIRA_EMAIL."
+  - "Se asignan también las tarjetas que ya existen."
+  - "Si el email no existe en el equipo, la tarjeta va al usuario por defecto."
+  - "Si alguien cambia la persona asignada en Jira, se deja una nota en tasks.md, como con los estados."
+design:
+  campo_en_tasks: "Metadata opcional `assignee: <email>`. Si no está, se usa el usuario por defecto. Se muestra en la descripción del issue (Datos → Responsable)."
+  resolucion: >
+    El usuario por defecto se obtiene con GET /myself (accountId). Un email se busca con
+    GET /user/search?query=<email>, tomando la coincidencia exacta por email o, si Jira
+    oculta los emails por privacidad, el único resultado activo. Hay caché por corrida. Si
+    no se encuentra, o Jira rechaza asignarlo (porque no es miembro asignable del espacio),
+    se usa el usuario por defecto y se deja un aviso en el log y en el reporte.
+  escritura: >
+    Al crear un issue se envía fields.assignee = {accountId}. En issues existentes se
+    guarda en jira-map.json el accountId que se asignó por última vez; si cambia el
+    responsable deseado (o no hay registro, como pasa con las 24 actuales), se hace PUT
+    /issue/{key}/assignee. Las tareas importadas de Jira (origin: jira) no se reasignan.
+  lectura: >
+    Pull agrega el campo assignee a la búsqueda. Si en Jira el issue tiene otra persona
+    asignada distinta de la última que se asignó desde el backlog, y el responsable en
+    tasks.md no cambió, se agrega una nota "Jira: VERA-N asignada a <nombre> en el tablero;
+    en el backlog el responsable es <email o usuario por defecto>". Se agrega una vez por
+    persona observada, sin revertir la tarjeta (el backlog local manda, igual que con los
+    estados).
+  primera_corrida: "24 asignaciones al usuario por defecto (una sola vez). No cambia el estado ni los comentarios."
+options_considered:
+  - opción: "Campo nativo Persona asignada"
+    decisión: elegida por el usuario
+    motivo: "Se ve como avatar en la tarjeta, se puede filtrar y Jira notifica a la persona."
+  - opción: "Etiqueta (label) con el nombre o email"
+    decisión: descartada
+    motivo: "No notifica, no se puede elegir de la lista de miembros y expone emails en etiquetas."
+affected_nodes:
+  - "integrations/jira (cliente: user search y assign; motor: push/pull del responsable)"
+  - ".agents/graph/gates/policy.yml (alcance de jira_task_sync)"
+  - ".agents/graph/templates/task-template.md y AGENTS.md (campo assignee)"
+  - "tests/integrations/test_jira_sync.py"
+execution_plan:
+  - "Cliente: myself (accountId), find_user_by_email y assign_issue."
+  - "Motor: responsable al crear, reasignación por huella, fallback al usuario por defecto con aviso, nota de pull por cambios en Jira."
+  - "Plantilla y AGENTS.md: campo opcional assignee (email)."
+  - "policy.yml: sumar 'asignar persona responsable en issues graph-* del espacio' y 'buscar usuarios por email' al alcance de jira_task_sync."
+  - "Tests sin red y luego un --dry-run contra el Jira real, que debería mostrar 24 asignaciones, antes de la corrida real."
+rollback:
+  - "Quitar el soporte de assignee del motor. Las tarjetas quedan asignadas y se pueden desasignar en Jira en bloque (filtro label = graph)."

@@ -1,0 +1,85 @@
+proposal_id: a30fc253-6348-4b9a-aa18-d9a3683eeab0
+task_id: T-20261204-009
+severity: medium
+title: "Sistema de variables de diseño (tokens) en el root y estilos del dashboard separados por responsabilidad"
+what_was_tried: >
+  Se analizó dashboard/frontend/src/styles.css: 2271 líneas en un solo archivo, sin
+  secciones comentadas, 389 reglas de clase de primer nivel, importado una sola vez desde
+  main.tsx. El :root tiene 11 colores (--bg, --panel, --panel-2, --line, --muted, --cream,
+  --lime, --red, --blue, --amber, --green; 257 usos). Además hay 67 hex escritos a mano
+  (104 usos), con grises casi iguales (#65717a/#68747b) y variantes alfa de la marca
+  (#c8f56a18, #ff746d66, #f4b95e66). También hay 35 combinaciones de `font`, 15 font-size
+  (9-30px), 101 valores de espaciado, 6 sombras, 5 z-index (4, 5, 12, 20, 30) y 3 duraciones
+  de transición (160ms, 0.18s, 0.35s). border-radius solo aparece 4 veces (50% y 1px).
+why_uncertain: >
+  Es un refactor grande del frontend (edit_non_prod_file, medium). Toca todo el CSS y, al
+  unificar colores casi iguales, puede cambiar levemente algunos tonos (aceptado por el
+  usuario).
+decisions_from_user:
+  - "Se crea la escala de border-radius small/base/big aunque hoy casi no se use."
+  - "display no se vuelve variable: se documentan patrones de layout reutilizables."
+  - "Los estilos se dividen en archivos: variables, base y uno por componente."
+  - "Al unificar colores casi iguales se aceptan cambios mínimos de tono."
+  - "Las medidas pasan a rem."
+pending_question:
+  - "A CONFIRMAR AL APROBAR: ¿también se divide App.tsx (2950 líneas) en componentes? Propuesta: NO en esta tarea. Es un cambio de lógica React con otro riesgo (fuera de alcance: 'Cambiar la lógica de los componentes React') y conviene una tarea aparte. Los archivos CSS por componente ya dejan preparado ese paso."
+design:
+  estructura: |
+    dashboard/frontend/src/styles/
+      tokens.css        → solo el :root con todas las variables
+      base.css          → fuentes, reset, body, tipografía base, foco visible
+      layout.css        → estructura de página (shell, columnas, contenedores)
+      components/       → un archivo por componente (botones, diálogos, drawer, tablas,
+                          métricas, badges, formularios, vista remota, benchmark, etc.;
+                          la lista final sale de agrupar las 389 reglas por componente)
+    styles.css          → índice: @import de Google Fonts primero y luego tokens → base →
+                          layout → components (main.tsx no cambia)
+  tokens: |
+    Dos capas:
+    1. Paleta base (valores crudos, sin uso directo en componentes): --palette-*.
+    2. Tokens semánticos por función, los únicos que usan los componentes:
+       color      --color-bg, --color-surface, --color-surface-raised, --color-border,
+                  --color-text, --color-text-muted, --color-accent (lima #c8f56a),
+                  --color-danger, --color-info, --color-warning, --color-success y
+                  variantes -soft/-border para las transparencias de marca.
+       tipografía --font-sans (Roboto), --font-mono (DM Mono), escala --text-* en rem y
+                  pesos --weight-regular/medium/semibold/bold.
+       espaciado  escala --space-* en rem con los valores más repetidos; los valores de
+                  un solo uso se convierten a rem exacto y quedan locales.
+       bordes     --radius-small .5rem, --radius-base 1rem, --radius-big 1.5rem (pedido
+                  del usuario) y --radius-round 50% para los círculos existentes.
+       sombras    --shadow-* por rol (overlay, drawer, popover, focus-ring).
+       capas      --z-* por rol en lugar de números sueltos.
+       movimiento --duration-fast/base/slow y --ease-out.
+    Las variables actuales (--lime, --red, etc.) se migran a las semánticas y se
+    eliminan al final, sin dejar alias muertos.
+  unidades: "px → rem exacto (valor/16). No se redondean tamaños ni espaciados: el único cambio visual aceptado es la unificación de colores casi iguales."
+  layout: "display no se tokeniza. DESIGN.md documenta los patrones de layout existentes (fila con gap, grilla de tarjetas, pila vertical) para reutilizarlos."
+  documentacion: "dashboard/frontend/DESIGN.md con el formato de la guía Impeccable: principios, cada grupo de tokens con su uso, qué NO hacer (hex sueltos, nombres por valor), patrones de layout y cómo agregar un componente nuevo."
+options_considered:
+  - opción: "Tokens en dos capas (paleta + semánticos) y CSS por archivos"
+    decisión: recomendada
+    motivo: "Separa qué color es (paleta) de para qué se usa (semántico), así que cambiar un color de marca toca una sola línea. Coincide con lo que pidió el usuario."
+  - opción: "Una sola capa de variables con nombres por valor (--bg-primary: #c8f56a)"
+    decisión: descartada
+    motivo: "Los nombres por valor dejan de tener sentido cuando cambia el color; el lima es acento, no fondo."
+  - opción: "CSS Modules o CSS-in-JS"
+    decisión: descartada
+    motivo: "Obliga a tocar todos los componentes React (fuera de alcance) y agrega herramientas."
+affected_nodes:
+  - "dashboard/frontend (src/styles.css, src/styles/**, DESIGN.md)"
+execution_plan:
+  - "Capturas de referencia del dashboard antes del cambio (vite preview + Playwright, si hay datos para mostrar; si no, se verifica manualmente)."
+  - "Crear tokens.css (paleta + semánticos) y mapear cada hex, font, espaciado, sombra, z-index y transición a su token."
+  - "Mover las reglas a base.css, layout.css y components/*.css sin cambiar selectores ni el markup."
+  - "Reemplazar los valores sueltos por tokens; px → rem exacto."
+  - "Quitar las variables viejas cuando ya no se usen."
+  - "Escribir DESIGN.md siguiendo la guía de Impeccable."
+verification:
+  - "npm run build sin errores."
+  - "grep: sin hex fuera de tokens.css, salvo casos documentados en DESIGN.md."
+  - "Capturas después del cambio comparadas con las de referencia: solo deben diferir los tonos unificados."
+  - "El hook de diseño Impeccable no reporta hallazgos nuevos."
+  - "Prueba visual del usuario."
+rollback:
+  - "Revertir con git: dashboard/frontend/src/styles.css vuelve a ser el único archivo."

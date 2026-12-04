@@ -1,0 +1,50 @@
+/* Componente: hero. Ver DESIGN.md. */
+
+.hero {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.875rem;
+  margin-bottom: var(--space-8);
+}
+
+.hero h1,
+.section-intro h1 {
+  margin: var(--space-1) 0 var(--space-2-5);
+  color: var(--color-text);
+  font: var(--weight-semibold) clamp(1.8125rem, 3.5vw, 3rem)/1.05 var(--font-sans);
+  letter-spacing: -0.045em;
+}
+
+.hero-copy {
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  margin: 0;
+  max-width: 35rem;
+}
+
+.hero-stamp {
+  min-width: 10.625rem;
+  border-left: 2px solid var(--color-accent);
+  padding-left: 0.9375rem;
+}
+
+.hero-stamp span,
+.hero-stamp small {
+  display: block;
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-2xs) var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.hero-stamp strong {
+  display: block;
+  margin: 0.4375rem 0 var(--space-1);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-md) var(--font-mono);
+}
+
+.hero-stamp small {
+  color: var(--color-accent);
+}

@@ -1,0 +1,183 @@
+/* Componente: dialog. Ver DESIGN.md. */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: var(--color-scrim);
+}
+
+.dialog {
+  width: min(31.25rem, 100%);
+  border: 1px solid var(--color-border-overlay);
+  border-top: 3px solid var(--color-accent);
+  background: var(--color-surface-overlay);
+  padding: 1.5625rem;
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.dialog h2 {
+  margin: var(--space-1) 0 var(--space-2-5);
+  font: var(--weight-semibold) 1.75rem var(--font-sans);
+}
+
+.dialog-copy {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  margin: 0 0 1.3125rem;
+}
+
+.dialog label {
+  display: block;
+  margin-top: 0.9375rem;
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-xs) var(--font-mono);
+  text-align: left;
+}
+
+.dialog input {
+  display: block;
+  width: 100%;
+  margin-top: 0.4375rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-inset);
+  color: var(--color-text);
+  padding: var(--space-3);
+  outline: none;
+  font: var(--text-sm) var(--font-mono);
+}
+
+.dialog input:focus {
+  border-color: var(--color-accent);
+}
+
+.optional {
+  color: var(--color-text-subtle);
+}
+
+.safe-note {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3-5);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.safe-note-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-round);
+  background: var(--color-surface-tint-strong);
+  color: var(--color-success);
+  cursor: help;
+  font: var(--weight-semibold) var(--text-xs) var(--font-mono);
+}
+
+.safe-note-trigger:hover,
+.safe-note-trigger:focus-visible {
+  background: var(--color-success);
+  color: var(--color-on-accent);
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.safe-note-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5625rem);
+  z-index: var(--z-popover);
+  display: grid;
+  gap: 0.3125rem;
+  width: min(19.375rem, calc(100vw - 3.75rem));
+  padding: 0.6875rem var(--space-3);
+  border: 1px solid var(--color-border-tint);
+  background: var(--color-surface-tint);
+  color: var(--color-text-tint);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-snug);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.25rem);
+  transition: opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    visibility var(--duration-fast);
+}
+
+.safe-note-popover strong {
+  color: var(--color-success);
+  font-size: var(--text-2xs);
+}
+
+.safe-note-popover span {
+  display: block;
+}
+
+.safe-note:hover .safe-note-popover,
+.safe-note:focus-within .safe-note-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.dialog-status {
+  color: var(--color-accent);
+  font: var(--text-xs) var(--font-mono);
+  line-height: var(--leading-normal);
+}
+
+.dialog-status.error {
+  color: var(--color-danger);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  align-items: center;
+  margin-top: var(--space-6);
+}
+
+.folder-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-surface-inset);
+  padding: var(--space-3);
+  margin-top: 1.0625rem;
+}
+
+.folder-picker > span {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-button {
+  margin: 0 !important;
+  border: 1px solid var(--color-accent);
+  background: transparent;
+  color: var(--color-accent) !important;
+  cursor: pointer;
+  padding: 0.5625rem 0.6875rem;
+  white-space: nowrap;
+}

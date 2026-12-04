@@ -1,0 +1,105 @@
+/* Componente: analyze-dialog. Ver DESIGN.md. */
+
+.remote-modal-form select:disabled {
+  color: var(--color-text-disabled);
+  cursor: wait;
+}
+
+.analysis-dialog {
+  max-width: 38.75rem;
+}
+
+.analysis-dialog-progress {
+  max-width: 45rem;
+}
+
+.dialog-phase-label {
+  display: block;
+  margin-top: 0.3125rem;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-sm) var(--font-sans);
+}
+
+.origin-options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.origin-option {
+  display: grid;
+  grid-template-columns: 2.1875rem 1fr 1.25rem;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: var(--space-3-5);
+  text-align: left;
+  cursor: pointer;
+}
+
+.origin-option:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-tint-strong);
+}
+
+.origin-option > b {
+  color: var(--color-accent);
+  font: var(--text-xs) var(--font-mono);
+}
+
+.origin-option strong,
+.origin-option small {
+  display: block;
+}
+
+.origin-option strong {
+  font: var(--weight-medium) var(--text-base) var(--font-sans);
+}
+
+.origin-option small {
+  margin-top: 0.3125rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.origin-option i {
+  color: var(--color-accent);
+  font-style: normal;
+  font-size: var(--text-2xl);
+}
+
+.remote-modal-form {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.5rem;
+}
+
+.remote-modal-form label,
+.remote-ref-grid label {
+  display: grid;
+  gap: 0.4375rem;
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-xs) var(--font-mono);
+  text-align: justify;
+  margin: auto;
+}
+
+.remote-modal-form input,
+.remote-modal-form select,
+.remote-ref-grid input {
+  display: block;
+  width: 100%;
+  margin-top: 0;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-inset);
+  color: var(--color-text);
+  padding: 0.6875rem;
+  outline: none;
+  font: var(--text-sm) var(--font-mono);
+}
+
+.analysis-phase-three {
+  margin-top: var(--space-4-5);
+}

@@ -1,0 +1,71 @@
+/* Componente: buttons. Ver DESIGN.md. */
+
+.ghost-button,
+.text-button {
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.ghost-button:hover,
+.text-button:hover {
+  text-decoration: underline;
+}
+
+.primary-button {
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+  padding: 0.5625rem var(--space-3);
+  font: var(--weight-semibold) var(--text-xs) var(--font-mono);
+}
+
+.primary-button:hover {
+  background: var(--color-accent-hover);
+}
+
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.danger-button {
+  border: 1px solid var(--color-danger-line);
+  background: transparent;
+  color: var(--color-danger);
+  cursor: pointer;
+  padding: var(--space-2) var(--space-2-5);
+  font: var(--weight-medium) var(--text-2xs) var(--font-mono);
+}
+
+.danger-button:hover {
+  background: var(--color-danger-wash);
+}
+
+.danger-button.solid {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-accent);
+  padding: 0.5625rem var(--space-3);
+  font: var(--weight-semibold) var(--text-xs) var(--font-mono);
+}
+
+.danger-button.solid:hover {
+  background: var(--color-danger-hover);
+}
+
+.danger-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.close-button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 1.5rem;
+}

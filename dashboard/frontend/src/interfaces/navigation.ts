@@ -1,0 +1,17 @@
+export type SectionKey =
+  | "home"
+  | "errors"
+  | "broken_functionality"
+  | "bugs"
+  | "security"
+  | "vulnerabilities"
+  | "quality"
+  | "usability"
+  | "scalability"
+  | "improvements"
+  | "skills"
+  | "agents"
+  | "checks"
+  | "runtime"
+  | "evidence"
+  | "remote";

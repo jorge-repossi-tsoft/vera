@@ -1,0 +1,63 @@
+/* Componente: status. Ver DESIGN.md. */
+
+.status.candidate {
+  color: var(--color-warning);
+  border-color: var(--color-warning-line);
+}
+
+.live-dot,
+.freshness i,
+.status-square {
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+  margin-right: 0.3125rem;
+  box-shadow: var(--shadow-accent-halo);
+}
+
+.status-square {
+  border-radius: 1px;
+  background: var(--color-info);
+  box-shadow: none;
+  margin-right: 0.4375rem;
+}
+
+.freshness {
+  font: var(--weight-medium) var(--text-2xs) var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+.freshness i {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  background: var(--color-success);
+  box-shadow: none;
+}
+
+.tag,
+.status {
+  display: inline-block;
+  border: 1px solid var(--color-border-chip);
+  padding: var(--space-1) var(--space-1-5);
+  color: var(--color-text-soft);
+  font: var(--text-2xs) var(--font-mono);
+  white-space: nowrap;
+}
+
+.status.confirmed {
+  color: var(--color-danger);
+  border-color: var(--color-danger-line);
+}
+
+.status.proposed {
+  color: var(--color-warning);
+  border-color: var(--color-warning-line);
+}
+
+.status.observed,
+.status.registered {
+  color: var(--color-info);
+  border-color: var(--color-info-line);
+}
