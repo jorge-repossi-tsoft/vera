@@ -81,6 +81,23 @@
     - description: "Conectar GitHub y GitLab con permisos de lectura, recorrer repositorios autorizados, analizar commits o pull/merge requests y mostrar hallazgos, mejoras y diffs dentro de VERA sin escribir en el proveedor."
     - requires: T-20261202-009
     - acceptance: "El usuario puede seleccionar proveedor, repositorio, referencia base y referencia a analizar; VERA lee una copia temporal, muestra diff por archivo y vincula cada hallazgo o mejora con líneas antes/después; tokens y contenido sensible no aparecen en logs ni en el frontend; no se ejecutan push, merge ni cambios remotos."
+- [x] Fase 11.1 - benchmark real y resultados comprensibles
+    - id: T-20261204-001
+    - type: phase-11.1
+    - priority: high
+    - path: dashboard/, analysis/, sandbox/, tests/
+    - description: "Convertir la ejecucion del benchmark en un diagnostico de rendimiento real: usar workloads del proyecto, validar el contrato de metricas, explicar estados y resultados, comparar corridas y generar acciones concretas sin inventar datos."
+    - requires: T-20261202-009
+    - acceptance: "Un benchmark completado distingue claramente medicion valida de advertencia; muestra objetivo, archivo, comando, duracion, entradas, memoria, errores, throughput y percentiles solo cuando existen; identifica si el workload es sintetico o real; conserva evidencia y aislamiento; permite comparar corridas y propone el siguiente cambio verificable; fallos, warnings y metricas faltantes se explican sin presentarse como bugs ni como buen rendimiento."
+- [x] Sincronización automática del backlog GRAPH con Jira personal
+    - id: T-20261204-002
+    - type: integration-jira
+    - priority: high
+    - path: integrations/jira/, .claude/settings.json, .agents/graph/gates/policy.yml, AGENTS.md, tests/integrations/
+    - description: "Espejar tasks.md en un proyecto Jira: crear issues por tarea, mover estados según pendiente/en curso/completada/salteada y subir #note y progreso como comentarios, disparado automáticamente por hook y manualmente con #jira-sync."
+    - gate: deaa3c82-e711-48a6-b813-efd45ed1a484
+    - note: primera sincronización real OK (VERA-1 a VERA-21); hook automático registrado en .claude/settings.json (2026-12-04)
+    - acceptance: "Una tarea nueva en tasks.md aparece en Jira sin intervención; cambiar su estado la transiciona; correr el sync dos veces no duplica issues ni comentarios; --dry-run muestra el plan sin escribir; el token nunca aparece en logs, errores ni archivos versionados; un fallo de Jira no bloquea al agente."
 - [ ] <tarea 1>
     - id: T-YYYYMMDD-001
     - type: page
@@ -90,6 +107,35 @@
     - type: api
     - path: app/api/items/route.ts
 
+- [x] Leer el tablero de Jira hacia el backlog GRAPH (cambios manuales, tareas a nombre del usuario y subtareas)
+    - id: T-20261204-003
+    - type: integration-jira
+    - requires: T-20261204-002
+    - gate: 2f1dddb7-b8b7-4512-8a27-1b1bb2f0d3fb
+    - context: La sincronización iba en un solo sentido (tasks.md → Jira). Si una tarjeta se movía o se creaba directamente en Jira, el backlog no se enteraba y el agente podía crear tareas sin saber qué decía el tablero.
+    - goal: Que el agente lea el tablero en cada sincronización, deje constancia en tasks.md de lo que cambió en Jira y traiga al backlog todo lo que esté a nombre del usuario.
+    - scope: Leer el tablero en cada sincronización y antes de cada #task | Agregar una nota a la tarea cuando su tarjeta tiene otro estado en Jira | Importar a tasks.md, con ID estable, las tareas creadas por el usuario o asignadas a él en todos sus espacios | Crear como subtarea en Jira las tareas con parent
+    - out_of_scope: Cambiar automáticamente el estado local desde Jira | Escribir en espacios distintos de VERA | Borrar tareas en cualquiera de los dos lados
+    - decisions: El backlog local manda; un estado distinto en Jira se registra como nota y no se revierte la tarjeta | Antes de crear una #task se lee el tablero | Trabajar sobre una tarjeta existente se hace con una subtarea (parent) en tasks.md y en Jira, salvo que sea una tarea distinta o una segunda fase, que va como tarea nueva con requires | Se importa todo lo que esté a nombre del usuario (creado por él o asignado a él), de todos los espacios
+    - acceptance: Cuando se mueve una tarjeta en Jira → la tarea recibe una única nota con el estado del tablero y la tarjeta no se revierte | Cuando se crea una tarea en Jira a nombre del usuario → aparece en tasks.md con ID estable y clave jira | Cuando una tarea tiene parent → en Jira se crea como subtarea de la tarjeta padre | Cuando se sincroniza dos veces seguidas → no se duplican notas, tareas ni issues
+    - original: revisar cuando se mueve a mano desde Jira y no cohincide con las tareas asignadas en tasks.md crear esa tarea si no existe y dejarla para la proxima vez que no pise ese cambio creado, y se haga una sincronizacion del tablero junto con las tareas asignadas y creadas a mi usuario.
+- [x] Redactar las tareas del backlog con formato profesional y reflejarlo en Jira
+    - id: T-20261204-004
+    - type: backlog-format
+    - requires: T-20261204-002
+    - gate: e5acb67b-60c7-4058-8545-f14427a8608c
+    - context: Hoy #task guarda el pedido casi literal: las tareas quedan ambiguas y en Jira solo se ve el título y metadata mínima, sin objetivo ni criterios para saber cuándo están terminadas.
+    - goal: Que toda tarea nueva quede redactada con contexto, objetivo, alcance y criterios de aceptación verificables, y que Jira muestre exactamente lo mismo.
+    - scope: Plantilla de tarea en .agents/graph/templates/task-template.md | Regla en AGENTS.md para que cualquier asistente redacte con la plantilla al recibir #task | Descripción de Jira con secciones legibles | Actualizar título y descripción en Jira cuando cambia la redacción en tasks.md | Reescribir T-20261204-003 con el formato nuevo
+    - out_of_scope: Skill exclusiva de Claude Code | Reescribir tareas ya cerradas
+    - acceptance: Un #task nuevo queda con contexto, objetivo, alcance, criterios y pedido original | Lo que el usuario no dijo va a preguntas abiertas y no se inventa | Cambiar la redacción de una tarea actualiza el issue en Jira en la siguiente sincronización | Sincronizar dos veces seguidas no genera cambios
+    - original: tenemos un skill que te acomoda o redacta bien las tareas? para que queden más profesional y se entienda mejor lo que se requiere
+- [ ] VERA
+    - id: T-20261204-005
+    - jira: KAN-1
+    - origin: jira
+    - jira_project: KAN
+    - jira_type: Tarea
 ### Tareas en curso
 - [ ] <tarea en progreso si aplica>
 

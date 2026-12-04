@@ -16,11 +16,11 @@ from pathlib import Path
 from pathlib import PurePosixPath
 from urllib.parse import parse_qs, urlparse
 
-from .check_execution import CheckExecutionError, execute_check
-from .benchmark_execution import BenchmarkExecutionError, execute_benchmark
+from .check_execution import CheckExecutionError, execute_check, prepare_dependencies_and_execute_check
+from .benchmark_execution import BenchmarkExecutionError, compare_benchmark_results, execute_benchmark
 from .exports import render_export
 from .project_analysis import ProjectInputError, build_project_snapshot, persist_project_snapshot
-from .runtime_execution import RuntimeExecutionError, execute_runtime
+from .runtime_execution import RuntimeExecutionError, execute_runtime, prepare_dependencies_and_execute_runtime
 from .store import MetricStore
 from integrations.remote_repositories import RemoteIntegrationError, analyze_remote, list_branches, list_projects, provider_statuses
 
@@ -144,11 +144,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if parsed.path.startswith("/api/analyses/") and parsed.path.endswith("/checks"):
             self._handle_check(parsed.path)
             return
+        if parsed.path.startswith("/api/analyses/") and parsed.path.endswith("/checks/prepare"):
+            self._handle_check_prepare(parsed.path)
+            return
         if parsed.path.startswith("/api/analyses/") and parsed.path.endswith("/benchmarks"):
             self._handle_benchmark(parsed.path)
             return
         if parsed.path.startswith("/api/analyses/") and parsed.path.endswith("/runtime"):
             self._handle_runtime(parsed.path)
+            return
+        if parsed.path.startswith("/api/analyses/") and parsed.path.endswith("/runtime/prepare"):
+            self._handle_runtime_prepare(parsed.path)
             return
         if parsed.path != "/api/analyses":
             self.send_error(404, "Ruta no encontrada")
@@ -195,6 +201,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
         except (CheckExecutionError, ProjectInputError, TypeError, json.JSONDecodeError) as exc:
             self._json({"error": str(exc)}, status=400)
 
+    def _handle_check_prepare(self, path: str) -> None:
+        parts = path.strip("/").split("/")
+        if len(parts) != 5 or parts[0:2] != ["api", "analyses"] or parts[3:] != ["checks", "prepare"]:
+            self.send_error(404, "Ruta de preparación de verificacion no encontrada")
+            return
+        try:
+            payload = self._read_json()
+            if payload.get("confirm") is not True:
+                raise CheckExecutionError("La preparación de dependencias requiere confirm=true")
+            snapshot = STORE.snapshot(parts[2]) or _load_remote_snapshot(parts[2])
+            if snapshot is None:
+                raise CheckExecutionError("La corrida no existe")
+            result = prepare_dependencies_and_execute_check(snapshot, str(payload.get("check_id") or ""))
+            snapshot.setdefault("checks_results", []).append(result)
+            for check in snapshot.get("checks", []):
+                if str(check.get("id")) == result["check_id"]:
+                    check["status"] = result["status"]
+                    check["result"] = result
+                    break
+            _reconcile_execution_records(snapshot)
+            _persist_execution_snapshot(snapshot)
+            self._json(result, status=200)
+        except (CheckExecutionError, ProjectInputError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            self._json({"error": str(exc)}, status=400)
+
     def _handle_remote_analysis(self) -> None:
         try:
             payload = self._read_json()
@@ -220,11 +251,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if snapshot is None:
                 raise BenchmarkExecutionError("La corrida no existe")
             result = execute_benchmark(snapshot, str(payload.get("benchmark_id") or ""))
+            history = snapshot.get("benchmark_results", [])
+            result["comparison"] = compare_benchmark_results(history if isinstance(history, list) else [], result)
             snapshot.setdefault("benchmark_results", []).append(result)
             for benchmark in snapshot.get("benchmarks", []):
                 if str(benchmark.get("id")) == result["benchmark_id"]:
                     benchmark["status"] = result["measurement_status"]
                     benchmark["result"] = result
+                    benchmark["workload"] = result.get("workload", {"kind": "unknown", "declared": False})
+                    benchmark["measurement_quality"] = result.get("measurement_quality", "warning")
+                    benchmark["warnings"] = result.get("warnings", [])
+                    benchmark["comparison"] = result.get("comparison", {"status": "not_available", "metrics": {}})
                     break
             _apply_benchmark_result(snapshot, result)
             _persist_execution_snapshot(snapshot)
@@ -269,6 +306,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if snapshot is None:
                 raise RuntimeExecutionError("La corrida no existe")
             result = execute_runtime(snapshot, str(payload.get("service_id") or ""), float(payload.get("duration_seconds") or 8))
+            snapshot.setdefault("runtime_results", []).append(result)
+            for service in snapshot.get("runtime_services", []):
+                if str(service.get("id")) == result["service_id"]:
+                    service["status"] = result["status"]
+                    service["result"] = result
+                    break
+            _refresh_execution_metrics(snapshot)
+            _persist_execution_snapshot(snapshot)
+            self._json(result, status=200)
+        except (RuntimeExecutionError, ProjectInputError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            self._json({"error": str(exc)}, status=400)
+
+    def _handle_runtime_prepare(self, path: str) -> None:
+        parts = path.strip("/").split("/")
+        if len(parts) != 5 or parts[0:2] != ["api", "analyses"] or parts[3:] != ["runtime", "prepare"]:
+            self.send_error(404, "Ruta de preparación de runtime no encontrada")
+            return
+        try:
+            payload = self._read_json()
+            if payload.get("confirm") is not True:
+                raise RuntimeExecutionError("La preparación de dependencias requiere confirm=true")
+            snapshot = STORE.snapshot(parts[2]) or _load_remote_snapshot(parts[2])
+            if snapshot is None:
+                raise RuntimeExecutionError("La corrida no existe")
+            result = prepare_dependencies_and_execute_runtime(snapshot, str(payload.get("service_id") or ""), float(payload.get("duration_seconds") or 8))
             snapshot.setdefault("runtime_results", []).append(result)
             for service in snapshot.get("runtime_services", []):
                 if str(service.get("id")) == result["service_id"]:
@@ -430,7 +492,10 @@ def _record_reproduced_bugs(snapshot: dict[str, object], result: dict[str, objec
     bugs = [item for item in snapshot.setdefault("bugs", []) if item.get("check_id") != check_id]
     # Lint/build/typecheck failures remain check evidence. Only a failed test
     # case is strong enough to be shown in the Bugs section as reproduced.
-    if result.get("status") != "failed" or check.get("kind") != "test":
+    preparation = result.get("preparation")
+    preparation_status = preparation.get("status") if isinstance(preparation, dict) else None
+    dependency_failure = str(result.get("error_code") or "").startswith("dependency_")
+    if result.get("status") != "failed" or check.get("kind") != "test" or dependency_failure or preparation_status not in {None, "completed"}:
         snapshot["bugs"] = bugs
         return
     stdout = str(result.get("stdout") or "")
@@ -493,6 +558,18 @@ def _apply_benchmark_result(snapshot: dict[str, object], result: dict[str, objec
     benchmark["results"] = metrics.get("results", []) if isinstance(metrics, dict) else []
     for key in ("throughput", "errors", "p50_ms", "p95_ms", "p99_ms", "memory_bytes"):
         benchmark[key] = metrics.get(key) if isinstance(metrics, dict) else None
+    benchmark["workload"] = result.get("workload", {"kind": "unknown", "declared": False})
+    benchmark["measurement_quality"] = result.get("measurement_quality", "warning")
+    benchmark["metric_sources"] = result.get("metric_sources", {})
+    benchmark["metric_units"] = metrics.get("metric_units", {}) if isinstance(metrics, dict) else {}
+    benchmark["available_metrics"] = metrics.get("available_metrics", []) if isinstance(metrics, dict) else []
+    benchmark["warnings"] = result.get("warnings", [])
+    benchmark["failure_classification"] = result.get("failure_classification")
+    benchmark["next_action"] = result.get("next_action")
+    benchmark["evidence"] = result.get("evidence", {})
+    benchmark["comparison"] = result.get("comparison", {"status": "not_available", "metrics": {}})
+    benchmark["command"] = result.get("command", [])
+    benchmark["duration_ms"] = result.get("duration_ms")
     benchmark["interpretation"] = result.get("interpretation", "Resultado de benchmark sin interpretación adicional.")
 
 
@@ -547,6 +624,7 @@ def _enrich_remote_snapshot(snapshot: dict[str, object]) -> dict[str, object]:
                 snapshot["meta"]["analysis_id"] = normalized_run_id
     run.setdefault("limitations", ["Lectura remota de solo lectura; no se ejecutó código del repositorio.", "Los bugs requieren verificaciones autorizadas."])
     snapshot.setdefault("metrics", [])
+    snapshot.setdefault("benchmark_results", [])
     snapshot.setdefault("home", {"headline": f"Diagnóstico remoto de {run.get('project_name', 'Repositorio')}", "subtitle": "Lectura remota de solo lectura.", "facts": [f"Se analizaron {summary.get('source_files', 0)} archivos fuente.", f"Se detectaron {summary.get('changed_files', 0)} archivos modificados."], "trend": "Sin tendencia histórica."})
     for key, value in {"errors": [], "bugs": [], "broken_functionality": [], "vulnerabilities": [], "skills": [], "agents": [], "checks": [], "runtime_services": [], "program_graph": {}, "evidence": []}.items():
         snapshot.setdefault(key, value)

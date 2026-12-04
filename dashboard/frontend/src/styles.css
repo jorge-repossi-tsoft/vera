@@ -143,6 +143,16 @@
   font-size: 12px;
   line-height: 1.5;
 }
+.check-action small {
+  display: block;
+  margin: -3px 0 13px;
+  color: #a6b3ad;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.dependency-action code {
+  color: var(--lime);
+}
 .scale-detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -945,7 +955,7 @@ code {
   grid-template-columns: 45px minmax(200px, 1.5fr) minmax(170px, 1fr) 22px;
   align-items: center;
   gap: 15px;
-  padding: 18px 20px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -954,6 +964,12 @@ code {
 }
 .data-row:hover {
   background: var(--panel-2);
+}
+
+.data-row__flex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .row-index {
   color: #5e6970;
@@ -1072,7 +1088,8 @@ code {
 .boot-screen p {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.55rem;
+  text-align: left;
 }
 .boot-mark.warning {
   background: var(--red);
@@ -1116,6 +1133,7 @@ code {
   margin-top: 15px;
   color: #aeb8b7;
   font: 500 11px "DM Mono";
+  text-align: left;
 }
 .dialog input {
   display: block;
@@ -1142,24 +1160,76 @@ code {
   font-size: 24px;
 }
 .safe-note {
+  position: relative;
   display: flex;
-  gap: 11px;
-  margin-top: 21px;
-  padding: 12px;
-  border-left: 2px solid var(--green);
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.safe-note-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--green);
+  border-radius: 50%;
   background: #1a241f;
-}
-.safe-note > span {
   color: var(--green);
+  cursor: help;
+  font: 600 11px "DM Mono";
 }
-.safe-note p {
-  margin: 0;
+
+.safe-note-trigger:hover,
+.safe-note-trigger:focus-visible {
+  background: var(--green);
+  color: #0c0f12;
+  outline: 2px solid #c8f56a55;
+  outline-offset: 2px;
+}
+
+.safe-note-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 9px);
+  z-index: 4;
+  display: grid;
+  gap: 5px;
+  width: min(310px, calc(100vw - 60px));
+  padding: 11px 12px;
+  border: 1px solid #365047;
+  background: #111a19;
   color: #a5b1a9;
-  font-size: 11px;
-  line-height: 1.5;
+  box-shadow: 0 12px 30px #00000055;
+  font-size: 10px;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out,
+    visibility 160ms;
 }
-.safe-note strong {
+
+.safe-note-popover strong {
   color: var(--green);
+  font-size: 10px;
+}
+
+.safe-note-popover span {
+  display: block;
+}
+
+.safe-note:hover .safe-note-popover,
+.safe-note:focus-within .safe-note-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
 }
 .dialog-status {
   color: var(--lime);
@@ -1453,8 +1523,77 @@ code {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-.action-center { margin-bottom: 18px; }.action-center-intro { max-width: 760px; margin: -4px 0 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }.action-list { display: grid; gap: 1px; border: 1px solid var(--line); background: var(--line); }.action-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px; background: var(--panel); }.action-row-count { color: var(--lime); font: 22px 'DM Mono'; }.action-row-copy h3 { margin: 0 0 5px; color: var(--cream); font: 600 14px 'Roboto'; }.action-row-copy p { max-width: 720px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }.action-row-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }.action-row-buttons button { white-space: nowrap; }.action-empty { border: 1px dashed var(--line); padding: 18px; }.action-empty strong { color: var(--cream); }.action-empty p { margin: 6px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.45; }
-@media (max-width: 900px) { .action-row { grid-template-columns: 30px minmax(0, 1fr); }.action-row-buttons { grid-column: 2; justify-content: flex-start; } }
+.action-center {
+  margin-bottom: 18px;
+}
+.action-center-intro {
+  max-width: 760px;
+  margin: -4px 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.action-list {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+.action-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  background: var(--panel);
+}
+.action-row-count {
+  color: var(--lime);
+  font: 22px "DM Mono";
+}
+.action-row-copy h3 {
+  margin: 0 0 5px;
+  color: var(--cream);
+  font: 600 14px "Roboto";
+}
+.action-row-copy p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.action-row-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.action-row-buttons button {
+  white-space: nowrap;
+}
+.action-empty {
+  border: 1px dashed var(--line);
+  padding: 18px;
+}
+.action-empty strong {
+  color: var(--cream);
+}
+.action-empty p {
+  margin: 6px 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+@media (max-width: 900px) {
+  .action-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+  .action-row-buttons {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
 .benchmark-summary {
   margin-bottom: 18px;
 }
@@ -1490,6 +1629,78 @@ code {
   margin: 7px 0 0;
   color: var(--muted);
   font-size: 11px;
+}
+.benchmark-item small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+.benchmark-item .benchmark-warning {
+  color: var(--amber);
+}
+.benchmark-item .benchmark-comparison {
+  color: var(--lime);
+}
+.benchmark-evidence {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.benchmark-evidence-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.benchmark-evidence-grid > div {
+  min-width: 92px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  background: #101718;
+}
+.benchmark-evidence-grid span,
+.benchmark-evidence-meta span,
+.benchmark-comparison-detail span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+.benchmark-evidence-grid strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--cream);
+  font: 500 12px "DM Mono";
+}
+.benchmark-evidence-meta {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.benchmark-evidence-meta span {
+  overflow-wrap: anywhere;
+}
+.benchmark-comparison-detail {
+  display: grid;
+  gap: 5px;
+  margin-top: 11px;
+  border-left: 2px solid var(--lime);
+  padding-left: 10px;
+}
+.benchmark-comparison-detail strong {
+  color: var(--cream);
+  font-size: 11px;
+}
+.benchmark-warning {
+  color: var(--amber);
+}
+.benchmark-next-action {
+  margin: 10px 0 0;
+  border-left: 2px solid var(--lime);
+  padding-left: 10px;
+  color: var(--cream);
+  font-size: 11px;
+  line-height: 1.45;
 }
 .benchmark-guide {
   margin-top: 14px;
@@ -1568,20 +1779,30 @@ code {
 }
 .remote-mode-options {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 10px 18px;
   padding: 8px 0 2px;
   color: var(--muted);
   font-size: 11px;
+  overflow-x: auto;
 }
-.remote-mode-options label {
+.remote-mode-options label,
+.remote-mode-option {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 7px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .remote-mode-options input {
   accent-color: var(--lime);
+}
+.remote-mode-options input[type="radio"] {
+  display: inline-block;
+  margin: 0;
 }
 @media (max-width: 900px) {
   .benchmark-code-grid {
@@ -1871,9 +2092,10 @@ code {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
-  margin: 20px 0;
+  margin: 16px 0 8px;
   border: 1px solid var(--line);
   background: var(--line);
+  text-align: left;
 }
 .analysis-steps span {
   display: flex;
@@ -1936,7 +2158,8 @@ code {
 }
 .remote-modal-form {
   display: grid;
-  gap: 13px;
+  gap: 1.5rem;
+  padding-block: 1.5rem;
 }
 .remote-modal-form label,
 .remote-ref-grid label {
@@ -1944,6 +2167,8 @@ code {
   gap: 7px;
   color: #aeb8b7;
   font: 500 11px "DM Mono";
+  text-align: justify;
+  margin: auto;
 }
 .remote-modal-form input,
 .remote-modal-form select,

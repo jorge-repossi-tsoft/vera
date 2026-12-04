@@ -1,0 +1,32 @@
+{
+  "id": "integrations/jira",
+  "community": "community/integrations",
+  "type": "integration",
+  "path": "integrations/jira/, tests/integrations/test_jira_sync.py, .agents/graph/sessions/jira-map.json, .agents/graph/templates/task-template.md",
+  "summary": "Sincronización entre el backlog GRAPH (tasks.md) y Jira Cloud: espejo de tareas en el espacio VERA y lectura del tablero hacia el backlog.",
+  "facts": [
+    "tasks.md es la fuente de verdad y el backlog local manda: Jira es un espejo y una fuente de avisos, nunca cambia el estado local.",
+    "Cada sincronización tiene dos fases: lectura del tablero (pull) y escritura del espejo (push).",
+    "Pull: una búsqueda JQL paginada (assignee/reporter = currentUser() o project = VERA AND labels = graph). Una tarjeta movida a mano genera una única nota 'Jira: …' en la tarea. Los issues a nombre del usuario que no están en el backlog se importan con ID estable y origin: jira.",
+    "Las tareas importadas de otros espacios (jira_project) son de solo lectura; las de VERA importadas no se les reescribe título ni descripción.",
+    "Push: cada tarea con ID estable es un issue con labels graph y graph-<ID>; con parent se crea como Subtask del issue padre (mismo espacio).",
+    "La descripción del issue se arma por secciones de la plantilla de tareas (Contexto, Objetivo, Alcance, Criterios…). Una huella de título+descripción en jira-map.json dispara la actualización cuando cambia la redacción.",
+    "Los estados se eligen por categoría de Jira (new / indeterminate / done), independientes del idioma; solo se transiciona cuando el estado cambia en tasks.md.",
+    "Notas (#note), motivo de #skip y líneas de progress.md que mencionan el ID se suben como comentarios una sola vez; las notas 'Jira:' no se devuelven.",
+    "Credenciales solo desde entorno o .env; errores normalizados y token enmascarado.",
+    "Hook PostToolUse (integrations/jira/hook.py) desacoplado; lock en .tmp/jira-sync/ con repetición encolada; escritura de tasks.md releyendo el archivo y preservando CRLF."
+  ],
+  "limitations": [
+    "No borra issues ni tareas en ningún sentido.",
+    "No setea la prioridad nativa de Jira (viaja en la descripción).",
+    "No crea vínculos de Jira para requires (se muestran en la descripción como 'Depende de').",
+    "En asistentes sin hooks depende de la regla de AGENTS.md (#jira-sync o correr el comando después de modificar el backlog)."
+  ],
+  "links": ["integrations", "dashboard/phase-12"],
+  "references": ["dashboard/phase-12"],
+  "referenced_by": [],
+  "history": {
+    "last_updated": "2026-12-04",
+    "reason": "T-20261204-002 (deaa3c82), T-20261204-004 (e5acb67b) y T-20261204-003 (2f1dddb7)"
+  }
+}

@@ -1,0 +1,73 @@
+proposal_id: e5acb67b-60c7-4058-8545-f14427a8608c
+task_id: T-20261204-004
+severity: high
+title: "Formato profesional para las tareas del backlog y actualización de su redacción en Jira"
+what_was_tried: >
+  Se buscaron skills existentes para redactar tareas: no hay ninguna (ni las del
+  usuario: gestor-autonomos, impeccable; ni las del plugin template-ia: graph,
+  template-ia). Se revisó cómo crea tareas el gestor de template-ia
+  (graph-prompt.py): guarda el texto literal y acepta metadata `key:"valor"` en
+  el mismo prompt, que queda como líneas `    - key: valor` debajo de la tarea.
+  Se revisó `integrations/jira/sync.py`: la descripción del issue se arma una sola
+  vez al crearlo y solo con type/priority/path/description/acceptance/requires/gate;
+  si después cambia la redacción en tasks.md, Jira no se entera (VERA-22 quedaría
+  con el texto viejo de T-20261204-003).
+why_uncertain: >
+  Toca `AGENTS.md` (instrucciones que siguen todos los asistentes) y amplía lo que
+  la sincronización escribe en Jira: además de crear, mover y comentar, pasaría a
+  actualizar título y descripción de issues graph-*. Eso amplía el alcance de
+  `jira_task_sync` en `policy.yml` (editar policy.yml es `high`).
+options_considered:
+  - opción: "Plantilla + regla en AGENTS.md (cualquier asistente)"
+    decisión: recomendada (elegida por el usuario)
+    motivo: >
+      Respeta el principio A de GRAPH: Claude, Cursor, Copilot o Antigravity
+      redactan igual. Sin código nuevo para redactar.
+  - opción: "Skill exclusiva de Claude Code (/redactar-tarea)"
+    decisión: descartada
+    motivo: "Solo la ve Claude Code; rompe A."
+  - opción: "Mostrar el borrador y esperar confirmación antes de guardar cada #task"
+    decisión: descartada
+    motivo: >
+      La regla 7 de AGENTS.md pide registrar sin pedir comandos extra, y en flujos
+      agénticos una confirmación por tarea frena. Se registra directo, se le muestra
+      al usuario cómo quedó y cualquier corrección se aplica editando la tarea
+      (Jira se actualiza solo).
+affected_nodes:
+  - ".agents/graph/templates/task-template.md (nuevo)"
+  - "AGENTS.md (regla de redacción para #task, fuera del bridge-block)"
+  - "integrations/jira (descripción por secciones + actualización de título/descripción)"
+  - ".agents/graph/gates/policy.yml (alcance de jira_task_sync)"
+  - ".agents/graph/sessions/tasks.md (reescritura de T-20261204-003)"
+  - "tests/integrations/test_jira_sync.py"
+task_format:
+  linea_de_tarea: "Verbo en infinitivo + objeto concreto, máximo ~90 caracteres, sin ':' pegado a una palabra (el gestor lo tomaría como metadata)."
+  campos:
+    context: "Por qué hace falta: qué pasa hoy y qué problema causa."
+    goal: "Resultado esperado en una oración, observable."
+    scope: "Qué incluye. Lista separada por ' | '."
+    out_of_scope: "Qué NO incluye, para evitar malentendidos. Lista ' | '."
+    acceptance: "Criterios verificables, formato 'Cuando X → Y'. Lista ' | '."
+    requires: "IDs de tareas de las que depende."
+    questions: "Dudas que el usuario tiene que responder antes de #run. Lista ' | '. Lo que el usuario no dijo va acá, nunca se inventa."
+    original: "Pedido del usuario textual, para trazabilidad."
+    opcionales: "type, priority (solo si el usuario la indicó), path (ojo: el gestor crea un nodo de knowledge si hay path), gate."
+  regla_de_oro: "Reformular no es agregar requisitos: si algo no está en el pedido, va a questions."
+jira_changes:
+  - "Descripción del issue por secciones: Contexto, Objetivo, Alcance, Fuera de alcance, Criterios de aceptación, Depende de, Preguntas abiertas, Pedido original, más tipo/prioridad/ruta/gate. Las listas ' | ' pasan a viñetas."
+  - "Se guarda una huella del título y la descripción en jira-map.json. Si cambia, en la próxima sincronización se hace PUT de summary + description sobre ese issue graph-*."
+  - "Refresco único: los 23 issues actuales no tienen huella, así que en la primera corrida se reescribe su descripción con el formato nuevo (23 PUT, una sola vez). No cambia su estado ni sus comentarios."
+policy_change: >
+  `jira_task_sync` (low) pasa a cubrir también "actualizar título y descripción de
+  issues con label graph-* del espacio JIRA_PROJECT_KEY". Cualquier otra escritura
+  sigue siendo critical.
+execution_plan:
+  - "Crear .agents/graph/templates/task-template.md con la plantilla, la regla de oro y un ejemplo completo."
+  - "Agregar a AGENTS.md la regla de redacción para #task (fuera del bridge-block)."
+  - "Ampliar el sync: secciones en la descripción, huella de contenido y actualización de summary/description; tests sin red."
+  - "Ajustar el alcance de jira_task_sync en policy.yml."
+  - "Reescribir T-20261204-003 con el formato nuevo (sus dos preguntas abiertas quedan en questions hasta que el usuario responda) y verificar que VERA-22 se actualiza solo."
+  - "Registro en history/, knowledge y progress.md."
+rollback:
+  - "Revertir la regla en AGENTS.md y borrar la plantilla: #task vuelve a guardar literal."
+  - "El update de Jira se apaga quitando la comparación de huella. Las descripciones ya reescritas quedan con el formato nuevo (no hay pérdida: el contenido sale de tasks.md)."

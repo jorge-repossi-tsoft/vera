@@ -1,0 +1,74 @@
+proposal_id: 4c5f7a9e-1d3b-4e68-8a21-6f0b2c9d7e14
+severity: high
+what_was_tried: >
+  Fase 11 ya detecta y ejecuta benchmarks locales autorizados en una copia
+  descartable y puede extraer una linea VERA_BENCHMARK_JSON. Sin embargo, el
+  dashboard todavia presenta textos genericos y no permite distinguir con
+  suficiente claridad un workload sintetico de una medicion del flujo real.
+why_uncertain: >
+  Las metricas dependen de lo que reporte cada proyecto. Un benchmark puede
+  declarar tiempos, memoria o errores con nombres y precisiones diferentes;
+  inventar percentiles, throughput o conclusiones de escalabilidad produciria
+  un diagnostico falso. Ademas, ejecutar workloads reales puede requerir
+  servicios, datos o credenciales que deben seguir bloqueados por defecto.
+options_considered:
+  - opcion: "Mejorar el contrato, la interpretacion y la comparacion de benchmarks existentes"
+    decision: recomendada
+    motivo: >
+      Aprovecha el aislamiento de Fase 11, conserva evidencia real y permite
+      explicar metricas faltantes sin ejecutar acciones no autorizadas.
+  - opcion: "Inferir rendimiento a partir de archivos, lineas o nombres de funciones"
+    decision: descartada
+    motivo: >
+      Esas señales describen estructura, no rendimiento observado, y pueden
+      inducir conclusiones incorrectas.
+  - opcion: "Ejecutar automaticamente cargas arbitrarias o servicios externos"
+    decision: descartada
+    motivo: >
+      Puede consumir recursos, usar datos reales, alcanzar red o modificar
+      sistemas fuera del proyecto analizado.
+affected_nodes:
+  - "dashboard/"
+  - "analysis/"
+  - "sandbox/"
+  - "tests/"
+execution_plan:
+  - >
+    Revisar el contrato VERA_BENCHMARK_JSON y asociar cada metrica con su
+    fuente, unidad, workload, entradas y nivel de confianza.
+  - >
+    Marcar explicitamente benchmark sintetico, benchmark del proyecto y
+    benchmark bloqueado; eliminar textos genericos que sugieran un bug cuando
+    solo existe una advertencia o una metrica faltante.
+  - >
+    Persistir historial comparable por corrida, incluyendo configuracion,
+    entorno, aislamiento, duracion, errores y limitaciones.
+  - >
+    Agregar comparacion entre corridas y reglas de regresion que solo operen
+    cuando existan metricas compatibles; no comparar unidades incompatibles.
+  - >
+    Mostrar una accion concreta para mejorar o completar el benchmark, con
+    ejemplo de codigo copiable cuando falte configuracion, sin modificar el
+    proyecto analizado.
+  - >
+    Validar con el benchmark sintetico actual y con un fixture que simule un
+    workload real, manteniendo timeout, salida limitada, shell deshabilitado y
+    red bloqueada por defecto.
+acceptance_criteria:
+  - "El detalle de un benchmark completado dice que se midio, sobre que workload y con que evidencia; no lo presenta como hallazgo estatico."
+  - "Las metricas faltantes se muestran como no disponibles y nunca se rellenan con null interpretado como cero o con valores inventados."
+  - "El dashboard diferencia workload sintetico, workload real, medicion no comparable, warning de Node y fallo de ejecucion."
+  - "Dos corridas compatibles pueden compararse y muestran variacion, criterio usado y limitaciones del entorno."
+  - "Un benchmark sin configuracion muestra donde y como declararlo, con boton para copiar el ejemplo, sin ejecutarlo automaticamente."
+  - "La evidencia conserva comando, archivo, stdout, stderr, codigo de salida, duracion, aislamiento y origen de cada metrica."
+  - "La suite de VERA, el build frontend y las pruebas Playwright del dashboard pasan sin modificar el proyecto analizado."
+risks_and_limits:
+  - >
+    Un benchmark local no representa automaticamente produccion; hardware,
+    datos, cache y aislamiento pueden cambiar los resultados.
+  - >
+    La ejecucion de workloads reales puede necesitar base de datos, servicios,
+    credenciales o red; esos casos deben quedar bloqueados y explicados.
+  - >
+    La medicion frontend/browser continua fuera del alcance inicial salvo que
+    exista un contrato explicito y una estrategia de browser autorizada.

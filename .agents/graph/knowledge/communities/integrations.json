@@ -1,0 +1,10 @@
+{
+  "id": "community/integrations",
+  "name": "Integraciones externas",
+  "references": ["integrations/jira", "dashboard/phase-12"],
+  "referenced_by": ["dashboard"],
+  "history": {
+    "last_updated": "2026-12-04",
+    "reason": "Alta de la comunidad con la sincronización GRAPH → Jira (T-20261204-002). Los adaptadores GitHub/GitLab siguen documentados en dashboard/phase-12."
+  }
+}

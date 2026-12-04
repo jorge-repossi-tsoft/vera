@@ -1,0 +1,80 @@
+proposal_id: deaa3c82-e711-48a6-b813-efd45ed1a484
+task_id: T-20261204-002
+severity: critical
+title: "Sincronización automática del backlog GRAPH con un Jira personal"
+what_was_tried: >
+  Se revisó el grafo antes de proponer: `.agents/graph/sessions/tasks.md` (formato
+  de tareas, IDs estables T-YYYYMMDD-NNN, secciones pendientes/en curso/completadas/
+  salteadas), `progress.md`, el gate aprobado `7c2d9e11` (doc de integración Jira,
+  nunca ejecutado: no existe JIRA_INTEGRATION.md ni integrations/jira), `policy.yml`,
+  los hooks activos del plugin template-ia (PreToolUse/PostToolUse/UserPromptSubmit)
+  y el patrón del adaptador `integrations/remote_repositories.py` (urllib de stdlib,
+  tokens solo desde .env/entorno, errores normalizados sin credenciales).
+  No hay MCP de Atlassian conectado ni credenciales de Jira configuradas.
+  `env.sh` está vacío y no es necesario: `.env` ya está ignorado por Git y es el
+  mecanismo de configuración del backend.
+why_uncertain: >
+  Crear, transicionar y comentar issues en Jira es una llamada externa con efectos
+  laterales (`external_api_call_with_side_effects: critical`) y envía texto del
+  backlog fuera de la máquina. Además, para que la sincronización sea automática
+  sin pedir gate en cada llamada hace falta clasificar una acción nueva en
+  `policy.yml` (editar policy.yml es `high`). Ambas cosas requieren aprobación
+  humana explícita.
+options_considered:
+  - opción: "Script REST propio + hook PostToolUse de Claude Code + comando manual #jira-sync"
+    decisión: recomendada
+    motivo: >
+      Determinístico (no depende de que el agente se acuerde de llamar a Jira),
+      agnóstico (cualquier asistente puede correr `py -m integrations.jira.sync`),
+      sin dependencias nuevas (urllib, como remote_repositories.py) y testeable
+      sin red. tasks.md sigue siendo la fuente de verdad (principios A y P).
+  - opción: "Atlassian MCP invocado por el agente en cada #task/#run/#done"
+    decisión: descartada como mecanismo principal
+    motivo: >
+      Depende de que el modelo recuerde hacerlo (no determinístico), solo funciona
+      en asistentes con MCP (rompe A) y no deja estado de mapeo versionado.
+      Puede sumarse después solo para consultas ad hoc.
+  - opción: "Jira como fuente de verdad y tasks.md como espejo"
+    decisión: descartada por ahora
+    motivo: >
+      Invierte el principio P de GRAPH: la sesión siguiente dependería de un
+      servicio externo. Se deja abierta una fase 2 de lectura Jira → tasks.md.
+affected_nodes:
+  - "integrations/jira (nuevo: cliente REST, parser de tasks.md, motor de sync, CLI)"
+  - ".agents/graph/sessions/jira-map.json (nuevo: mapeo T-ID ↔ clave Jira y hashes de comentarios ya enviados)"
+  - ".claude/settings.json (nuevo, de proyecto: hook PostToolUse no bloqueante)"
+  - ".agents/graph/gates/policy.yml (nueva acción clasificada jira_task_sync)"
+  - "AGENTS.md (regla para #jira-sync y para correr el sync tras #task/#run/#done/#skip/#note)"
+  - "integrations/README.md (sección Jira y variables de entorno)"
+  - "tests/integrations/ (tests sin red con cliente HTTP falso)"
+data_leaving_the_machine:
+  - "Título de la tarea, ID T-..., type, priority, path y description de su metadata."
+  - "Notas #note (líneas fechadas debajo de la tarea) como comentarios."
+  - "Al completarse una tarea: las líneas de progress.md que mencionan su ID, como comentario."
+  - "NO se envían: código fuente, contenido de history/, knowledge/, .env ni resultados de análisis."
+  - "Aviso: progress.md menciona proyectos analizados (ej. TELMA). Revisar si eso puede ir a un Jira personal; si no, se puede desactivar el envío de progress con JIRA_SYNC_PROGRESS=false."
+mapping:
+  pendiente: "[ ] en '### Tareas pendientes' → estado JIRA_STATUS_TODO (default 'To Do')"
+  en_curso: "'### Tareas en curso' → JIRA_STATUS_IN_PROGRESS (default 'In Progress')"
+  completada: "[x] → JIRA_STATUS_DONE (default 'Done')"
+  salteada: "[-] → JIRA_STATUS_DONE + label 'graph-skipped' + comentario con el motivo"
+  identidad: "label 'graph-<T-ID>' en el issue; antes de crear se busca por JQL para no duplicar aunque se pierda jira-map.json"
+  placeholders: "las tareas plantilla (T-YYYYMMDD-NNN, <tarea ...>) se ignoran"
+execution_plan:
+  - "Crear integrations/jira/ con: config (lee .env/entorno, igual que remote_repositories), cliente REST v3 (crear issue, buscar por JQL, transiciones, comentarios en ADF), parser de tasks.md y motor de sync idempotente."
+  - "CLI: `py -m integrations.jira.sync [--dry-run] [--backfill] [--task T-ID]`. Por defecto sincroniza pendientes, en curso y las que cambien de estado a partir de ahora; --backfill sube también las completadas históricas."
+  - "Hook PostToolUse en .claude/settings.json del proyecto: solo actúa si el archivo editado es tasks.md o progress.md, corre en segundo plano, nunca bloquea al agente y registra errores en logs/jira-sync.log (ya ignorado por Git)."
+  - "Agregar a policy.yml `jira_task_sync: low`, con alcance limitado a JIRA_PROJECT_KEY y referencia a este gate."
+  - "Agregar a AGENTS.md el token #jira-sync y la regla de correr el sync tras modificar el backlog (para asistentes sin hooks)."
+  - "Tests sin red: parseo de tasks.md real, plan de cambios, idempotencia (no duplica), mapeo de estados, dedupe de comentarios y que el token no aparezca en errores."
+  - "Validación real: primero --dry-run contra el Jira del usuario, revisión humana, después sync real de T-20261204-002 como primera tarea."
+config_required:
+  - "JIRA_BASE_URL=https://<sitio>.atlassian.net"
+  - "JIRA_EMAIL=<email de la cuenta Atlassian>"
+  - "JIRA_API_TOKEN=<token de id.atlassian.com → Security → API tokens> (solo en .env, nunca en el chat)"
+  - "JIRA_PROJECT_KEY=<clave del proyecto, ej. VERA>"
+  - "Opcionales: JIRA_ISSUE_TYPE (default Task), JIRA_STATUS_TODO/IN_PROGRESS/DONE, JIRA_SYNC_ENABLED (default true), JIRA_SYNC_PROGRESS (default true)"
+rollback:
+  - "Apagar: JIRA_SYNC_ENABLED=false en .env (el hook queda inerte)."
+  - "Quitar: borrar el hook de .claude/settings.json e integrations/jira/; revertir la línea de policy.yml."
+  - "Los issues ya creados en Jira no se borran solos: se eliminan a mano o con un filtro JQL por label graph-*."

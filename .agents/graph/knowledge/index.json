@@ -1,8 +1,17 @@
 {
   "status": "populated",
   "reason": "indexación inicial de las Fases 0 y 1",
-  "last_indexed": "2026-12-02",
-  "communities": ["community/project-pilot", "community/sandbox", "community/security", "community/analysis", "community/improvements", "community/capabilities", "community/dashboard"],
+  "last_indexed": "2026-12-04",
+  "communities": [
+    "community/project-pilot",
+    "community/sandbox",
+    "community/security",
+    "community/analysis",
+    "community/improvements",
+    "community/capabilities",
+    "community/dashboard",
+    "community/integrations"
+  ],
   "nodes": [
     "project-pilot",
     "project-pilot/README.md",
@@ -31,6 +40,8 @@
     "dashboard/phase-9",
     "dashboard/phase-10",
     "dashboard/phase-11",
-    "dashboard/phase-12"
+    "dashboard/phase-11-1",
+    "dashboard/phase-12",
+    "integrations/jira"
   ]
 }

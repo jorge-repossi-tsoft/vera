@@ -1,0 +1,53 @@
+proposal_id: 2f1dddb7-b8b7-4512-8a27-1b1bb2f0d3fb
+task_id: T-20261204-003
+severity: high
+title: "Leer el tablero de Jira hacia el backlog: notas por cambios manuales, importación de tareas a nombre del usuario y subtareas"
+status_note: >
+  El usuario pidió `#run 20261204-003` después de responder las preguntas abiertas.
+  Este gate queda en pending/ hasta que el usuario lo apruebe moviéndolo a approved/:
+  un agente no puede autoaprobarse.
+what_was_tried: >
+  Se partió de la sincronización de una vía ya aprobada (deaa3c82), que respeta los
+  movimientos manuales en Jira pero no deja rastro en el backlog y no ve tareas
+  creadas directamente en Jira. Se consultó al usuario sobre conflictos y alcance;
+  sus respuestas están en `decisions`.
+decisions:
+  - "El backlog local manda y casi nunca cambia solo. Si una tarjeta tiene en Jira un estado distinto, se agrega una nota a la tarea en tasks.md: no se cambia el estado local ni se revierte la tarjeta."
+  - "Antes de crear una #task, el agente lee el tablero (corre la sincronización) para ver qué dice."
+  - "Para trabajar sobre una tarjeta existente se crea una subtarea (metadata `parent`) en tasks.md y en Jira, salvo que sea una tarea distinta o una segunda fase: eso va como tarea nueva con `requires`."
+  - "Se importa a tasks.md todo lo que esté a nombre del usuario (reporter o assignee = usuario actual), de todos sus espacios Jira."
+why_uncertain: >
+  La sincronización pasa a escribir en tasks.md (edit_non_prod_file, medium), lee
+  issues de todos los espacios del usuario y crea subtareas en Jira. El alcance de
+  jira_task_sync en policy.yml se amplía (high).
+options_considered:
+  - opción: "Jira gana: el estado del tablero sobrescribe tasks.md"
+    decisión: descartada por el usuario
+    motivo: "El backlog local es la referencia; un cambio externo se registra, no se impone."
+  - opción: "Notas de discrepancia + importación + subtareas"
+    decisión: recomendada
+    motivo: "Es lo que dictó el usuario. No pierde información y deja la decisión en manos de quien lee el backlog."
+  - opción: "Importar solo tareas abiertas"
+    decisión: descartada
+    motivo: "El usuario pidió todo lo que esté a su nombre."
+affected_nodes:
+  - "integrations/jira (pull, escritura segura de tasks.md, subtareas)"
+  - ".agents/graph/sessions/tasks.md (notas 'Jira:' y tareas importadas)"
+  - ".agents/graph/gates/policy.yml (alcance de jira_task_sync)"
+  - "AGENTS.md (leer el tablero antes de #task; cuándo usar parent vs requires)"
+design:
+  lectura: "Una búsqueda paginada por sincronización: `assignee = currentUser() OR reporter = currentUser() OR (project = VERA AND labels = graph)`."
+  nota_de_discrepancia: "`- note: Jira: VERA-N figura en 'En curso' en el tablero; en el backlog está pendiente. Cambio hecho desde Jira (fecha)`. Una sola vez por estado observado. Estas notas no se re-suben como comentario."
+  importacion: "Tarea nueva con ID estable del día, metadata `jira`, `origin: jira`, `jira_type`, `jira_project` (si no es VERA), `parent` y `context` (descripción de Jira). Va a 'Tareas en curso' si está en curso, si no a 'Tareas pendientes' ([x] si está hecha)."
+  escritura_en_otros_espacios: "Nunca. Las tareas importadas de otros espacios son de solo lectura (no se mueven, no se comentan, no se edita su título/descripción)."
+  subtareas: "Si una tarea tiene `parent` (T-ID o clave Jira del mismo espacio), se crea en Jira como Subtarea de ese issue. Si el padre no está en Jira o es de otro espacio, se crea como tarea normal y se avisa."
+  concurrencia: "Las escrituras en tasks.md se aplican sobre el archivo releído justo antes de escribir; los IDs nuevos se asignan en ese momento para no chocar con un #task simultáneo."
+execution_plan:
+  - "Agregar al cliente búsqueda paginada, actualización de issues y conversión de descripciones ADF a texto."
+  - "Agregar al motor la fase de lectura (pull) con plan de cambios aplicado sobre tasks.md releído, notas de discrepancia, importación y soporte de subtareas en la creación."
+  - "Ampliar el alcance de jira_task_sync en policy.yml y las reglas de AGENTS.md."
+  - "Tests sin red: nota única por estado, no revertir tarjetas, importación con ID estable, subtarea con parent, solo lectura en otros espacios, idempotencia."
+  - "Verificación real: corrida sin cambios contra el Jira del usuario y prueba manual (mover una tarjeta y crear una tarea en Jira)."
+rollback:
+  - "JIRA_SYNC_PULL=false en .env apaga la lectura del tablero (vuelve a una sola vía)."
+  - "Las notas 'Jira:' y las tareas importadas quedan en tasks.md y se pueden borrar a mano."

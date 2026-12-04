@@ -127,7 +127,17 @@ def build_deep_snapshot(project_root: Path, project_name: str | None = None, pro
         },
         "errors": [],
         "checks": checks,
-        "benchmarks": benchmarks,
+        "benchmarks": [
+            {
+                **item,
+                "workload": {"kind": "unknown", "declared": False, "name": None, "target": None},
+                "measurement_quality": "pending",
+                "warnings": [],
+                "comparison": {"status": "not_available", "metrics": {}},
+            }
+            for item in benchmarks
+        ],
+        "benchmark_results": [],
         "runtime_services": runtime_services,
         "broken_functionality": [
             {"id": item["finding_id"], "title": item["title"], "flow": "Revisión estática pendiente de reproducción", "test": "No ejecutado", "status": item["status"], "source": f"{item['file']}:{item['line'] or '?'}"}
@@ -144,7 +154,7 @@ def build_deep_snapshot(project_root: Path, project_name: str | None = None, pro
         "usability": usability_findings,
         "scalability": {
             "static": {"source_files": source_files, "source_lines": int(web_map.facts["source_lines"]), "functions": int(web_map.facts["functions"]), "imports": int(web_map.facts["imports"]), "routes": len(web_map.routes), "api_endpoints": len(web_map.api_endpoints), "largest_source_files": _largest_files(project_root), **_graph_scalability(quality_report["graph"])},
-            "benchmark": {"status": "detected_not_executed" if benchmarks else "not_configured", "results": [], "observed_ratio_largest_to_smallest": None, "command": benchmarks[0].get("name") if benchmarks else None, "interpretation": "Benchmark detectado; requiere autorización para ejecutarse en copia aislada." if benchmarks else "No hay benchmark configurado para este proyecto."},
+            "benchmark": {"status": "detected_not_executed" if benchmarks else "not_configured", "measurement_quality": "pending" if benchmarks else "not_evaluated", "results": [], "observed_ratio_largest_to_smallest": None, "command": benchmarks[0].get("name") if benchmarks else None, "workload": {"kind": "unknown", "declared": False}, "warnings": [], "comparison": {"status": "not_available", "metrics": {}}, "interpretation": "Benchmark detectado; requiere autorización para ejecutarse en copia aislada." if benchmarks else "No hay benchmark configurado para este proyecto."},
             "interpretation": "Mediciones estructurales del código; no representan capacidad productiva.",
         },
         "improvements": improvements,

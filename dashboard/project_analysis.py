@@ -232,7 +232,14 @@ def _benchmark_commands(path: Path, roots: list[dict[str, Any]]) -> list[dict[st
             for name in package.get("scripts", {}):
                 if str(name).lower() not in {"benchmark", "bench", "perf", "performance"}:
                     continue
-                commands.append({"id": f"{root['id']}-benchmark-{name}", "name": f"npm run {name} ({suffix})", "script": str(name), "cwd": cwd, "runtime": "node", "kind": "benchmark", "status": "detected_not_executed", "reason": "Benchmark declarado por el proyecto; requiere autorización y ejecución aislada."})
+                script_command = str(package.get("scripts", {}).get(name, ""))
+                entrypoint = None
+                parts = script_command.split()
+                for index, part in enumerate(parts[:-1]):
+                    if part in {"node", "tsx", "ts-node"} and ".." not in Path(parts[index + 1]).parts:
+                        entrypoint = parts[index + 1]
+                        break
+                commands.append({"id": f"{root['id']}-benchmark-{name}", "name": f"npm run {name} ({suffix})", "script": str(name), "cwd": cwd, "runtime": "node", "kind": "benchmark", "entrypoint": entrypoint, "config_file": "package.json", "status": "detected_not_executed", "reason": "Benchmark declarado por el proyecto; requiere autorización y ejecución aislada."})
         if root["stack"] == "python":
             for relative in ("benchmark.py", "bench.py", "performance.py", "scripts/benchmark.py", "scripts/bench.py", "scripts/performance.py"):
                 if (root_path / relative).is_file():

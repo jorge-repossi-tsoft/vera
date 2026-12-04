@@ -1,0 +1,23 @@
+{
+  "id": "dashboard/phase-11-1",
+  "type": "phase",
+  "path": "dashboard/, analysis/, sandbox/, tests/, dashboard/frontend/",
+  "community": "community/dashboard",
+  "summary": "Diagnóstico comprensible de benchmarks: contrato explícito, workload, evidencia, comparación segura y siguiente acción.",
+  "facts": [
+    "VERA valida VERA_BENCHMARK_JSON y conserva métricas solo cuando fueron emitidas por el benchmark.",
+    "Cada métrica conserva fuente y unidad; valores ausentes no se convierten en cero.",
+    "El resultado distingue workload sintético, real y no declarado, además de warning, fallo, bloqueo, timeout y contrato inválido.",
+    "La evidencia conserva archivo o configuración, comando, stdout, stderr, código de salida, duración, aislamiento y security_boundary.",
+    "Las corridas se persisten en benchmark_results y solo se comparan con benchmark, workload y unidades compatibles.",
+    "El dashboard muestra un próximo paso verificable y una guía copiable cuando falta configuración."
+  ],
+  "limitations": [
+    "El modo process-copy declara security_boundary=false.",
+    "Un workload real local no representa automáticamente producción.",
+    "La comparación no se habilita si el workload o las unidades no están declarados."
+  ],
+  "links": ["dashboard/phase-11", "dashboard", "sandbox", "analysis"],
+  "references": ["dashboard/phase-11", "dashboard", "sandbox", "analysis"],
+  "referenced_by": []
+}

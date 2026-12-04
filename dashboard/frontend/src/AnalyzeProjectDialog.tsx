@@ -238,11 +238,11 @@ export default function AnalyzeProjectDialog({
         : origin === "remote"
           ? Boolean(
               selectedProvider?.configured &&
-                project &&
-                branches.length &&
-                head &&
-                (reviewMode === "branch" || base) &&
-                !branchesLoading,
+              project &&
+              branches.length &&
+              head &&
+              (reviewMode === "branch" || base) &&
+              !branchesLoading,
             )
           : false);
   const phaseLabel =
@@ -377,44 +377,52 @@ export default function AnalyzeProjectDialog({
             )}
             {origin === "remote" && (
               <div className="remote-modal-form">
-                <label>
-                  Proveedor
-                  <select
-                    value={provider}
-                    onChange={(event) => setProvider(event.target.value)}
-                  >
-                    {providers.map((item) => (
-                      <option value={item.id} key={item.id}>
-                        {item.label} ·{" "}
-                        {item.configured ? "configurado" : "sin token"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Repositorio
-                  <select
-                    value={project}
-                    onChange={(event) => chooseProject(event.target.value)}
-                    disabled={!projects.length || remoteLoading}
-                  >
-                    <option value="">
-                      {remoteLoading
-                        ? "Cargando repositorios…"
-                        : selectedProvider?.configured
-                          ? "Elegí un repositorio"
-                          : "Token no configurado en el backend"}
-                    </option>
-                    {projects.map((item) => (
-                      <option value={item.project_id} key={item.project_id}>
-                        {item.full_name || item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="remote-mode-options" aria-label="Modo de análisis remoto">
+                <div className="data-row__flex">
                   <label>
+                    Proveedor
+                    <select
+                      value={provider}
+                      onChange={(event) => setProvider(event.target.value)}
+                    >
+                      {providers.map((item) => (
+                        <option value={item.id} key={item.id}>
+                          {item.label} ·{" "}
+                          {item.configured ? "configurado" : "sin token"}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Repositorio
+                    <select
+                      value={project}
+                      onChange={(event) => chooseProject(event.target.value)}
+                      disabled={!projects.length || remoteLoading}
+                    >
+                      <option value="">
+                        {remoteLoading
+                          ? "Cargando repositorios…"
+                          : selectedProvider?.configured
+                            ? "Elegí un repositorio"
+                            : "Token no configurado en el backend"}
+                      </option>
+                      {projects.map((item) => (
+                        <option value={item.project_id} key={item.project_id}>
+                          {item.full_name || item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div
+                  className="remote-mode-options"
+                  aria-label="Modo de análisis remoto"
+                >
+                  {" "}
+                  <div className="remote-mode-option">
                     <input
+                      id="remote-review-mode-branch"
                       type="radio"
                       name="remote-review-mode-dialog"
                       checked={reviewMode === "branch"}
@@ -423,47 +431,62 @@ export default function AnalyzeProjectDialog({
                         setBase("");
                       }}
                     />
-                    Analizar una rama
-                  </label>
-                  <label>
+                    <label htmlFor="remote-review-mode-branch">
+                      <p>Analizar una rama</p>
+                    </label>
+                  </div>
+                  <div className="remote-mode-option">
                     <input
+                      id="remote-review-mode-compare"
                       type="radio"
                       name="remote-review-mode-dialog"
                       checked={reviewMode === "compare"}
                       onChange={() => {
                         setReviewMode("compare");
-                        setBase(head || selectedRemoteProject?.default_branch || "");
+                        setBase(
+                          head || selectedRemoteProject?.default_branch || "",
+                        );
                       }}
                     />
-                    Comparar dos ramas
-                  </label>
+                    <label htmlFor="remote-review-mode-compare">
+                      <p>Comparar dos ramas</p>
+                    </label>
+                  </div>
                 </div>
                 <div className="remote-ref-grid">
                   {reviewMode === "compare" && (
-                  <label>
-                    Rama base
-                    <select
-                      aria-label="Rama base"
-                      value={base}
-                      onChange={(event) => setBase(event.target.value)}
-                      disabled={branchesLoading || !branches.length}
-                    >
-                      <option value="">
-                        {branchesLoading ? "Cargando ramas…" : "Elegí una rama"}
-                      </option>
-                      {branches.map((item) => (
-                        <option value={item.name} key={"base-" + item.name}>
-                          {item.name}
-                          {item.protected ? " · protegida" : ""}
+                    <label>
+                      Rama base
+                      <select
+                        aria-label="Rama base"
+                        value={base}
+                        onChange={(event) => setBase(event.target.value)}
+                        disabled={branchesLoading || !branches.length}
+                      >
+                        <option value="">
+                          {branchesLoading
+                            ? "Cargando ramas…"
+                            : "Elegí una rama"}
                         </option>
-                      ))}
-                    </select>
-                  </label>
+                        {branches.map((item) => (
+                          <option value={item.name} key={"base-" + item.name}>
+                            {item.name}
+                            {item.protected ? " · protegida" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   )}
                   <label>
-                    {reviewMode === "compare" ? "Rama objetivo" : "Rama a analizar"}
+                    {reviewMode === "compare"
+                      ? "Rama objetivo"
+                      : "Rama a analizar"}
                     <select
-                      aria-label={reviewMode === "compare" ? "Rama objetivo" : "Rama a analizar"}
+                      aria-label={
+                        reviewMode === "compare"
+                          ? "Rama objetivo"
+                          : "Rama a analizar"
+                      }
                       value={head}
                       onChange={(event) => setHead(event.target.value)}
                       disabled={branchesLoading || !branches.length}
@@ -494,15 +517,26 @@ export default function AnalyzeProjectDialog({
               />
             </label>
             <div className="safe-note">
-              <span>✓</span>
-              <p>
+              <button
+                className="safe-note-trigger"
+                type="button"
+                aria-label="Ver condiciones de lectura"
+                aria-describedby="analysis-safety-note"
+              >
+                !
+              </button>
+              <div
+                className="safe-note-popover"
+                id="analysis-safety-note"
+                role="tooltip"
+              >
                 <strong>Modo lectura activo</strong>
-                <br />
-                Código local: se excluyen dependencias y builds.
-                <br />
-                Repositorio: VERA carga sus ramas y no modifica GitHub ni
-                GitLab.
-              </p>
+                <span>Código local: se excluyen dependencias y builds.</span>
+                <span>
+                  Repositorio: VERA carga sus ramas y no modifica GitHub ni
+                  GitLab.
+                </span>
+              </div>
             </div>
           </>
         )}

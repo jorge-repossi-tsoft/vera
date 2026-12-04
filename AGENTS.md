@@ -21,3 +21,18 @@ Este proyecto sigue el patrón **GRAPH**. Antes de actuar:
 ## Regla de oro
 Si una acción no está clasificada en `.agents/graph/gates/policy.yml`, tratala como severidad `high` por defecto. Nunca asumas bajo riesgo por omisión.
 <!-- /template-ia:bridge-block -->
+
+## Redacción de tareas (`#task`, gate `e5acb67b`, fuera del bridge-block para que template-ia no la pise)
+- Toda tarea nueva se redacta con `.agents/graph/templates/task-template.md`: título con verbo en infinitivo, `context`, `goal`, `scope`, `out_of_scope`, `acceptance` (criterios verificables "Cuando X → Y"), `questions` y `original` (pedido textual).
+- **Regla de oro: reformular no es agregar requisitos.** Lo que el usuario no dijo va a `questions`, nunca se inventa. Una tarea con `questions` sin responder no se ejecuta con `#run` hasta que el usuario conteste; las respuestas pasan a `decisions`.
+- Registrala con el gestor de template-ia (genera el ID estable) y mostrale al usuario cómo quedó. Las correcciones se hacen editando la tarea: Jira actualiza título y descripción solo.
+
+## Integración Jira (gates `deaa3c82`, `e5acb67b`, `2f1dddb7`)
+- `.agents/graph/sessions/tasks.md` es la fuente de verdad y **el backlog local manda**. El espacio Jira configurado en `.env` (`JIRA_PROJECT_KEY`) es el espejo. No cambies estados en Jira desde un agente: cambiá `tasks.md`.
+- **Antes de crear una `#task`, leé el tablero:** corré `py -3 -m integrations.jira` y revisá lo que trajo. Puede haber notas `Jira: …` (una tarjeta que alguien movió en el tablero) o tareas importadas con `origin: jira` (creadas por el usuario o asignadas a él, de cualquier espacio).
+- Una nota `Jira: …` **no cambia el estado local**. Si hay que trabajar sobre esa tarjeta, creá una **subtarea** (`parent: T-…` o `parent: VERA-N`), que en Jira también queda como subtarea. Si es una tarea distinta o una segunda fase, creá una **tarea nueva** con `requires: T-…`.
+- Las tareas importadas de otros espacios (`jira_project` ≠ `JIRA_PROJECT_KEY`) son de solo lectura: se pueden leer y anotar localmente, pero la sincronización no escribe en esos espacios.
+- En Claude Code, cada cambio en `tasks.md` o `progress.md` dispara solo `integrations/jira/hook.py` (hook PostToolUse en `.claude/settings.json`), que sincroniza en segundo plano. Errores en `logs/jira-sync.log`.
+- Asistentes sin hooks (Cursor, Copilot, Antigravity, etc.): después de `#task`, `#run`, `#run-all`, `#done`, `#skip` o `#note`, corré `py -3 -m integrations.jira`.
+- Si el usuario escribe `#jira-sync`, corré `py -3 -m integrations.jira` y mostrale el resultado. `#jira-sync dry` → agregá `--dry-run` (no escribe nada). `#jira-check` → `--check` (verificación de solo lectura).
+- Esta acción está clasificada como `jira_task_sync: low` en `gates/policy.yml`, con alcance cerrado. Cualquier otra escritura en Jira sigue siendo `critical` y requiere gate.

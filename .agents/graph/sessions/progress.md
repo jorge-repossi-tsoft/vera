@@ -1,5 +1,37 @@
 # Progress
 
+## Sesion 2026-12-04 - ejecucion de Fase 11.1
+- Se aprobó el gate `4c5f7a9e-1d3b-4e68-8a21-6f0b2c9d7e14` y se ejecutó `T-20261204-001` como executor.
+- El contrato de benchmark ahora valida tipos y conserva fuente, unidades, métricas disponibles y valores faltantes sin inventarlos.
+- Cada resultado identifica workload sintético, real o no declarado, objetivo, entradas, archivo/configuración, comando, duración, stdout, stderr, código de salida, aislamiento y `security_boundary`.
+- Se separan medición válida, advertencia, contrato inválido, bloqueo, timeout, fallo y advertencia de dependencias Node; cada caso conserva un próximo paso verificable.
+- Las corridas se persisten y se comparan solo con benchmark, workload y unidades compatibles; las incompatibles explican por qué no se comparan.
+- El dashboard y las exportaciones muestran evidencia, métricas disponibles, advertencias, clasificación, próximo paso y comparación; la guía copiable incluye `workload_type`.
+- Knowledge graph actualizado con `dashboard/phase-11-1`; el detalle completo queda en `graph/history/2026-12-04-fase-11-1-benchmark-real.md`.
+- Verificación: `66 passed, 3 xfailed`, `compileall` correcto y `npm run build` correcto.
+
+## Sesion 2026-12-03 - preparacion de dependencias y runtime accionable
+- El runtime Node ahora detecta dependencias faltantes antes de iniciar el servicio y devuelve `blocked` con `error_code=dependencies_missing`.
+- Se agrego `POST /api/analyses/{run_id}/runtime/prepare`, con confirmacion explicita para ejecutar `npm ci` o `npm install` en una copia temporal descartable.
+- La instalacion usa `--ignore-scripts --no-audit --no-fund`, tiene timeout de 180 segundos y no modifica el proyecto original.
+- Si la instalacion termina, VERA vuelve a iniciar el servicio Node en la misma copia y registra `dependencies_status=prepared`; si falla, conserva la salida, timeout y siguiente accion.
+- El Home y el detalle de Runtime muestran "Preparar dependencias y volver a probar" cuando el runtime requiere preparacion.
+- Se valido con el repositorio remoto GitLab: la primera prueba ahora explica la falta de `next`; la preparacion se ejecuto en copia temporal y termino por timeout debido a `npm install` sin lockfile.
+- Pruebas: `59 passed, 3 xfailed`; runtime/benchmark `9 passed`; sandbox `7 passed`; build Vite y Playwright UI pasaron.
+
+## Sesion 2026-12-03 - preflight y preparacion de checks
+- Los checks Node ahora detectan dependencias faltantes antes de ejecutar `build`, `lint` o `test` y devuelven `blocked / dependencies_missing` en lugar de atribuir el bloqueo al proyecto.
+- Se agrego `POST /api/analyses/{run_id}/checks/prepare`; prepara dependencias en una copia temporal y vuelve a ejecutar el check en esa misma copia.
+- El adaptador de checks reconoce npm, pnpm y yarn mediante lockfiles; npm usa `ci` con lockfile y `install` sin lockfile, siempre con scripts omitidos.
+- Despues de ejecutar un check, el frontend refresca el snapshot y ya no deja la lista en `detectado no ejecutado`.
+- El Home y el drawer ofrecen `Preparar dependencias y volver a ejecutar` para build/lint/test bloqueados.
+- Se valido con el repositorio remoto real: `npm run build` ahora queda bloqueado por dependencias faltantes con evidencia estructurada; no se presenta como bug del codigo.
+- Pruebas acumuladas: `61 passed, 3 xfailed`; build frontend correcto; Playwright verifico Home, Verificaciones y drawer.
+- Se lanzaron cuatro revisores en paralelo: cliente sintetico, evidencia, arquitectura y QA. No tienen permiso para modificar codigo ni hacer push.
+- Se agregaron los contratos persistentes `synthetic-client.md` y `agent-review-group.md` con criterios P0, reglas de consenso y FMEA/preflight.
+- Un timeout o fallo de instalacion ya no puede crear un bug reproducido; se clasifica por etapa (`preflight` o `dependency_install`) y conserva la evidencia.
+- Validacion final de esta iteracion: `62 passed, 3 xfailed`, build frontend correcto y Playwright verifico la accion de preparacion para checks.
+
 ## SesiÃ³n 2026-12-03 â€” acciones ejecutables y anÃ¡lisis remoto de ramas
 - Se identificÃ³ que el anÃ¡lisis remoto siempre devolvÃ­a `not_configured` para benchmarks porque no reutilizaba `detect_stack()` sobre el archive descargado.
 - El anÃ¡lisis remoto ahora detecta benchmarks declarados en `package.json` y scripts Python, y expone `benchmarks`, `checks`, servicios runtime, capacidades y agentes en el snapshot.
@@ -20,12 +52,20 @@
 > Cada sesión de trabajo debe actualizar esto antes de cerrar — no confiar
 > en que el contexto de la conversación sobreviva.
 
+## Sesion 2026-12-04 - cierre y preparacion de Fase 11.1
+- Se consolido el estado de VERA luego de las fases 9, 10, 11 y 12: ejecucion runtime en copias descartables, preparacion de dependencias, IA explicativa, benchmarks locales, repositorios remotos, diffs accionables, asesor de refactorizacion y lectura en vivo.
+- El runtime y los checks Node distinguen dependencias faltantes, instalacion bloqueada o con timeout, fallo real del proyecto y resultado reproducido; una preparacion autorizada usa una copia temporal y no modifica el proyecto fuente.
+- Se ejecutaron revisores en paralelo para cliente sintetico, evidencia, arquitectura y QA. Sus contratos quedaron persistidos en `.agents/graph/sessions/synthetic-client.md` y `.agents/graph/sessions/agent-review-group.md`; no modificaron codigo ni hicieron push.
+- El benchmark de Fase 11 se ejecuto correctamente sobre `npm run benchmark`: `status=completed`, `return_code=0`, `errors=0`, tres tamanos de entrada y metricas reportadas por el script. La salida tambien demostro que el benchmark actual mide un workload sintetico y no necesariamente el flujo real de la aplicacion.
+- La UI del modal de analisis se reorganizo en origen, configuracion y lectura. El aviso fijo de modo lectura se reemplazo por un indicador `!` con tooltip accesible por hover y foco de teclado; el build frontend y la prueba Playwright pasaron.
+- Queda preparada la siguiente entrega: Fase 11.1 debe convertir el benchmark ejecutado en un diagnostico de rendimiento comprensible y util para decisiones sobre el proyecto.
+
 ## Estado actual
 - Instalación: greenfield — árbol GRAPH existente, verificado el 2026-12-01
 - Indexación inicial: completa para `project-pilot/`, `sandbox/`, `security/` y `capabilities/`; el grafo contiene inventario y relaciones básicas
 - Reconciliación de historial (solo brownfield): n/a
 - Backlog activo: 2 placeholders de la plantilla
-- Última ejecución de `#run`: 2026-12-02 — `T-20261202-006`
+- Última ejecución de `#run`: 2026-12-04 — `T-20261204-001`
 
 ## Última sesión
 - Fecha: 2026-12-02
@@ -167,3 +207,12 @@
 - Verificación Fase 12: `53 passed, 3 xfailed`, `npm run build` del dashboard pasa, `/health` responde `status=ok` y los proveedores aparecen como `read_only`/`not_configured` sin tokens configurados.
 - Se reorganizó el modal inicial de análisis en tres fases: origen (carpeta, ruta o repositorio), configuración específica y lectura con logger/progreso. Las tres rutas conservan el nombre visible opcional; repositorio reutiliza GitHub/GitLab y permite base/head.
 - Se corrigió el caso de análisis remoto sin corridas locales: el frontend ahora detecta `/api/remote-analysis` cuando `/api/dashboard` devuelve 404 y abre el resultado remoto en lugar de mostrar un dashboard vacío. El backend seguía sano (`status=ok`, `runs=0`).
+- Se registró `T-20261204-002`: sincronización automática del backlog GRAPH con un Jira personal.
+- Se preparó la propuesta `deaa3c82-e711-48a6-b813-efd45ed1a484` en `gates/pending/` (severidad `critical`: llamadas externas con efectos laterales + nueva acción `jira_task_sync` en `policy.yml`). Diseño recomendado: script REST con stdlib + hook PostToolUse no bloqueante + comando `#jira-sync`; `tasks.md` sigue siendo la fuente de verdad. Pendiente de aprobación y de credenciales en `.env`; todavía no se ejecutó nada contra Jira.
+- El usuario aprobó el gate `deaa3c82` (movido a `approved/`). Se ejecutó `T-20261204-002` como executor: módulo `integrations/jira/` (config, cliente REST, parser del backlog, motor de sync, CLI y hook), `jira_task_sync: low` en `policy.yml`, regla en `AGENTS.md`, sección Jira en `integrations/README.md` y nodo `integrations/jira` en knowledge. Detalle en `history/2026-12-04-jira-task-sync.md`.
+- Verificación de T-20261204-002: 18 tests de Jira pasan, suite completa `84 passed, 3 xfailed`; `--check` contra el espacio real VERA OK (tipo Tarea, columnas Por hacer / En curso / Listo); `--dry-run` sin escrituras. Falta el visto bueno del usuario para la primera sincronización real y para activar el hook.
+- Tarea completada: `T-20261204-002` — sincronización GRAPH → Jira en producción. Primera corrida real con `--backfill`: VERA-1 a VERA-21 (20 históricas en Listo, cada una con su comentario de progreso). La segunda corrida no hizo ninguna llamada. El hook PostToolUse de `.claude/settings.json` se disparó solo al editar `tasks.md` y subió la nota a VERA-11 en segundo plano. Al marcar esta tarea `[x]`, VERA-11 pasa a Listo sin intervención.
+- Se registró `T-20261204-003` (pedido del usuario vía `#task`): sincronización bidireccional con Jira, es decir, traer a `tasks.md` los movimientos manuales del tablero y las tareas creadas o asignadas al usuario. El hook la creó sola en Jira como VERA-22. Al ejecutarla requiere gate, porque agrega escrituras de Jira hacia `tasks.md`.
+- Se registró `T-20261204-004`, ya redactada con el formato propuesto: formato profesional para las tareas y actualización de su redacción en Jira. Propuesta `e5acb67b-60c7-4058-8545-f14427a8608c` en `gates/pending/` (severidad `high`: toca `AGENTS.md` y amplía el alcance de `jira_task_sync` en `policy.yml`). Pendiente de aprobación.
+- Tarea completada: `T-20261204-004`, formato profesional de tareas (gate `e5acb67b`). Plantilla en `.agents/graph/templates/task-template.md`, regla en `AGENTS.md` y descripción de Jira por secciones con actualización automática de título y descripción (23 issues refrescados). `T-20261204-003` reescrita con el formato nuevo.
+- Tarea completada: `T-20261204-003`, lectura del tablero de Jira hacia el backlog (gate `2f1dddb7`). El backlog local manda: una tarjeta movida en Jira deja una nota `Jira:` y no se revierte. Se importa lo que está a nombre del usuario en todos sus espacios (los ajenos a VERA quedan de solo lectura) y las tareas con `parent` se crean como subtareas. KAN-1 se importó como `T-20261204-005`. Verificación: 32 tests de Jira, suite `98 passed, 3 xfailed`, corrida real "al día" en la segunda pasada. Detalle en `history/2026-12-04-jira-pull-y-formato.md`.

@@ -1,0 +1,219 @@
+"""Cliente REST mínimo de Jira Cloud (API v3) sin dependencias externas."""
+
+from __future__ import annotations
+
+import base64
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Callable
+
+from .config import JiraConfig
+
+MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+MAX_ADF_TEXT = 30_000
+MAX_SEARCH_RESULTS = 1_000
+USER_AGENT = "VERA-graph-jira-sync/1.0"
+
+Transport = Callable[[urllib.request.Request, float], tuple[int, bytes]]
+
+
+class JiraError(RuntimeError):
+    """Error seguro de mostrar: nunca incluye credenciales."""
+
+    def __init__(self, code: str, message: str, status: int = 400) -> None:
+        super().__init__(message)
+        self.code = code
+        self.status = status
+
+
+def _urllib_transport(request: urllib.request.Request, timeout: float) -> tuple[int, bytes]:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return int(getattr(response, "status", 200)), response.read(MAX_RESPONSE_BYTES + 1)
+
+
+def _quote(value: str) -> str:
+    return urllib.parse.quote(str(value), safe="")
+
+
+def adf_document(text: str) -> dict[str, Any]:
+    """Convierte texto plano a Atlassian Document Format (un párrafo por línea)."""
+    paragraphs = [line.rstrip() for line in text[:MAX_ADF_TEXT].splitlines() if line.strip()] or ["(sin texto)"]
+    return {
+        "type": "doc",
+        "version": 1,
+        "content": [{"type": "paragraph", "content": [{"type": "text", "text": paragraph}]} for paragraph in paragraphs],
+    }
+
+
+def adf_to_text(document: Any) -> str:
+    """Texto plano de un documento ADF (descripciones de issues creados en Jira)."""
+    parts: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            if node.get("type") == "text" and node.get("text"):
+                parts.append(str(node["text"]))
+            for child in node.get("content") or []:
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+
+    if isinstance(document, str):
+        return " ".join(document.split())
+    walk(document)
+    return " ".join(" ".join(parts).split())
+
+
+def adf_blocks(blocks: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Documento ADF a partir de bloques ("heading", texto) / ("paragraph", texto) / ("bullets", [textos])."""
+    content: list[dict[str, Any]] = []
+    budget = MAX_ADF_TEXT
+
+    def text_node(value: str, strong: bool = False) -> dict[str, Any]:
+        nonlocal budget
+        value = " ".join(str(value).split())[: max(budget, 1)] or "-"
+        budget -= len(value)
+        node: dict[str, Any] = {"type": "text", "text": value}
+        if strong:
+            node["marks"] = [{"type": "strong"}]
+        return node
+
+    for kind, value in blocks:
+        if budget <= 0:
+            break
+        if kind == "bullets":
+            items = [item for item in value if str(item).strip()]
+            if items:
+                content.append(
+                    {
+                        "type": "bulletList",
+                        "content": [{"type": "listItem", "content": [{"type": "paragraph", "content": [text_node(item)]}]} for item in items],
+                    }
+                )
+        elif str(value).strip():
+            content.append({"type": "paragraph", "content": [text_node(value, strong=kind == "heading")]})
+    return {"type": "doc", "version": 1, "content": content or [{"type": "paragraph", "content": [{"type": "text", "text": "(sin texto)"}]}]}
+
+
+class JiraClient:
+    def __init__(self, config: JiraConfig, transport: Transport | None = None, timeout: float = 20.0) -> None:
+        if not config.configured:
+            raise JiraError("not_configured", "Faltan variables de Jira en .env: " + ", ".join(config.missing) + ".")
+        self.base_url = config.base_url
+        self.timeout = timeout
+        self._transport = transport or _urllib_transport
+        credentials = f"{config.email}:{config.api_token}".encode("utf-8")
+        self._authorization = "Basic " + base64.b64encode(credentials).decode("ascii")
+        self._secrets = tuple(secret for secret in (config.api_token, self._authorization) if secret)
+
+    # --- lectura -----------------------------------------------------------
+    def myself(self) -> dict[str, Any]:
+        return self._call("GET", "myself") or {}
+
+    def project(self, key: str) -> dict[str, Any]:
+        return self._call("GET", f"project/{_quote(key)}") or {}
+
+    def project_statuses(self, key: str) -> list[dict[str, Any]]:
+        return list(self._call("GET", f"project/{_quote(key)}/statuses") or [])
+
+    def search(self, jql: str, fields: list[str], limit: int = MAX_SEARCH_RESULTS) -> list[dict[str, Any]]:
+        """Búsqueda JQL paginada (POST /search/jql con nextPageToken)."""
+        issues: list[dict[str, Any]] = []
+        token: str | None = None
+        while len(issues) < limit:
+            body: dict[str, Any] = {"jql": jql, "fields": fields, "maxResults": min(100, limit - len(issues))}
+            if token:
+                body["nextPageToken"] = token
+            payload = self._call("POST", "search/jql", body) or {}
+            issues.extend(payload.get("issues") or [])
+            token = payload.get("nextPageToken")
+            if not token or payload.get("isLast", False):
+                break
+        return issues[:limit]
+
+    def search_by_label(self, project_key: str, label: str) -> list[dict[str, Any]]:
+        jql = f'project = "{project_key}" AND labels = "{label}" ORDER BY created ASC'
+        return self.search(jql, ["summary", "status", "labels"], limit=10)
+
+    def issue_status(self, key: str) -> dict[str, Any]:
+        payload = self._call("GET", f"issue/{_quote(key)}", query={"fields": "status"}) or {}
+        return (payload.get("fields") or {}).get("status") or {}
+
+    def transitions(self, key: str) -> list[dict[str, Any]]:
+        payload = self._call("GET", f"issue/{_quote(key)}/transitions") or {}
+        return [item for item in payload.get("transitions") or [] if item.get("isAvailable", True)]
+
+    # --- escritura ---------------------------------------------------------
+    def create_issue(self, fields: dict[str, Any]) -> str:
+        payload = self._call("POST", "issue", {"fields": fields}) or {}
+        key = payload.get("key")
+        if not key:
+            raise JiraError("invalid_response", "Jira no devolvió la clave del issue creado.", 502)
+        return str(key)
+
+    def transition(self, key: str, transition_id: str) -> None:
+        self._call("POST", f"issue/{_quote(key)}/transitions", {"transition": {"id": str(transition_id)}})
+
+    def add_comment(self, key: str, text: str) -> None:
+        self._call("POST", f"issue/{_quote(key)}/comment", {"body": adf_document(text)})
+
+    def update_issue(self, key: str, fields: dict[str, Any]) -> None:
+        self._call("PUT", f"issue/{_quote(key)}", {"fields": fields})
+
+    def add_labels(self, key: str, labels: list[str]) -> None:
+        self._call("PUT", f"issue/{_quote(key)}", {"update": {"labels": [{"add": label} for label in labels]}})
+
+    # --- transporte --------------------------------------------------------
+    def _call(self, method: str, path: str, body: Any = None, query: dict[str, str] | None = None) -> Any:
+        url = f"{self.base_url}/rest/api/3/{path}"
+        if query:
+            url = f"{url}?{urllib.parse.urlencode(query)}"
+        headers = {"Accept": "application/json", "Authorization": self._authorization, "User-Agent": USER_AGENT}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            _status, payload = self._transport(request, self.timeout)
+        except urllib.error.HTTPError as exc:
+            raise self._http_error(exc) from None
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise JiraError("network_error", "No se pudo conectar con Jira. Revisá JIRA_BASE_URL y la conexión.", 502) from None
+        if len(payload) > MAX_RESPONSE_BYTES:
+            raise JiraError("response_too_large", "La respuesta de Jira supera el límite permitido.", 413)
+        if not payload.strip():
+            return None
+        try:
+            return json.loads(payload.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise JiraError("invalid_response", "Jira devolvió una respuesta no válida.", 502) from None
+
+    def _scrub(self, text: str) -> str:
+        for secret in self._secrets:
+            text = text.replace(secret, "***")
+        return text
+
+    def _http_error(self, exc: urllib.error.HTTPError) -> JiraError:
+        detail = ""
+        try:
+            parsed = json.loads(exc.read(64 * 1024).decode("utf-8", "replace"))
+            messages = [str(item) for item in parsed.get("errorMessages") or []]
+            messages += [f"{field}: {message}" for field, message in (parsed.get("errors") or {}).items()]
+            detail = "; ".join(messages)
+        except Exception:  # cuerpo vacío o no JSON: alcanza con el código HTTP
+            detail = ""
+        detail = self._scrub(detail)[:300]
+        suffix = f" Detalle: {detail}" if detail else ""
+        if exc.code == 401:
+            return JiraError("auth_failed", "Jira rechazó las credenciales: revisá JIRA_EMAIL y JIRA_API_TOKEN en .env.", 401)
+        if exc.code == 403:
+            return JiraError("permission_denied", "La cuenta no tiene permiso para esta operación en Jira." + suffix, 403)
+        if exc.code == 404:
+            return JiraError("not_found", "Jira no encontró el recurso (revisá JIRA_PROJECT_KEY)." + suffix, 404)
+        if exc.code == 429:
+            return JiraError("rate_limited", "Jira limitó las consultas; se reintenta en la próxima sincronización.", 429)
+        return JiraError("jira_error", f"Jira respondió HTTP {exc.code}." + suffix, 502 if exc.code >= 500 else 400)

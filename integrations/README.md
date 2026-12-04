@@ -31,3 +31,70 @@ VERA descarga una copia temporal, no ejecuta el código remoto y no activa la et
 ## Datos que no deben compartirse
 
 No guardar tokens en el frontend, snapshots, informes, logs ni archivos versionados. El token no forma parte del contrato de respuesta de la API y los errores remotos se normalizan para no repetir credenciales.
+
+# Jira: espejo del backlog GRAPH
+
+`integrations/jira/` copia `.agents/graph/sessions/tasks.md` a un espacio de Jira Cloud. El original es `tasks.md` y Jira se actualiza a partir de él. Gate: `.agents/graph/gates/approved/2026-12-04-jira-task-sync.yml`.
+
+## Configuración (`.env`, nunca en el chat ni en archivos versionados)
+
+```env
+JIRA_BASE_URL=https://<sitio>.atlassian.net
+JIRA_EMAIL=<email de la cuenta Atlassian>
+JIRA_API_TOKEN=<token de https://id.atlassian.com/manage-profile/security/api-tokens>
+JIRA_PROJECT_KEY=VERA
+# Opcionales
+JIRA_SYNC_ENABLED=true        # false apaga todo; el hook queda inerte
+JIRA_SYNC_PROGRESS=true       # false: no sube líneas de progress.md como comentarios
+JIRA_ISSUE_TYPE=Tarea         # por defecto se detecta solo (Tarea/Task)
+```
+
+## Comandos
+
+```bash
+py -3 -m integrations.jira --check      # conexión, espacio, tipo de issue y columnas (solo lectura)
+py -3 -m integrations.jira --dry-run    # qué haría, sin escribir nada
+py -3 -m integrations.jira              # sincroniza
+py -3 -m integrations.jira --backfill   # incluye también las tareas cerradas antes de la primera sincronización
+py -3 -m integrations.jira --task T-20261204-002
+```
+
+## Qué se sincroniza
+
+| En `tasks.md` | En Jira |
+|---|---|
+| Tarea nueva con ID `T-YYYYMMDD-NNN` | Issue `[T-…] título`, tipo Tarea, labels `graph` y `graph-T-…` |
+| `[ ]` en pendientes | columna de categoría *Por hacer* |
+| `[ ]` en `### Tareas en curso` | columna de categoría *En curso* |
+| `[x]` | columna de categoría *Listo* |
+| `[-]` salteada | *Listo* + label `graph-skipped` + comentario con el motivo |
+| `- note: …` (`#note`) | comentario (una sola vez) |
+| líneas de `progress.md` que mencionan el ID | comentario agrupado (una sola vez por línea) |
+
+- Las columnas se eligen por **categoría** de estado de Jira y no por nombre, así que funciona con Jira en cualquier idioma.
+- Solo se mueve una tarjeta cuando su estado **cambia en `tasks.md`**. Si alguien la mueve a mano en Jira, se respeta hasta el próximo cambio en el backlog.
+- El mapeo `T-ID → clave Jira` vive en `.agents/graph/sessions/jira-map.json` (versionado, sin secretos). Si se pierde, el label `graph-T-…` evita duplicados.
+- Las tareas ya cerradas en la primera sincronización no se suben salvo con `--backfill`.
+
+## Disparo automático
+
+En Claude Code, el hook `PostToolUse` de `.claude/settings.json` corre `integrations/jira/hook.py`. El hook solo actúa si se tocó `tasks.md` o `progress.md`: lanza la sincronización en segundo plano, nunca bloquea al agente y deja los errores en `logs/jira-sync.log`. Un lock en `.tmp/jira-sync/` evita sincronizaciones simultáneas. Otros asistentes siguen la regla de `AGENTS.md`.
+
+## Qué sale de la máquina
+
+Título, ID y metadata de la tarea (`type`, `priority`, `path`, `description`, `acceptance`, `requires`, `gate`), notas, motivos de salteo y líneas de `progress.md` que mencionan el ID. **No** sale código, `history/`, `knowledge/`, `.env` ni resultados de análisis.
+
+## Lectura del tablero (Jira → tasks.md)
+
+Gate `2f1dddb7`. Cada sincronización empieza leyendo Jira con una búsqueda paginada: `assignee = currentUser() OR reporter = currentUser() OR (project = VERA AND labels = graph)`.
+
+- **Tarjeta movida a mano.** Si la tarjeta tiene en Jira un estado distinto al del backlog y el backlog no cambió, se agrega a la tarea `- note: Jira: VERA-N figura en 'En curso' en el tablero; en el backlog está pendiente. Cambio hecho desde Jira (fecha)`. Se agrega una sola vez por estado observado. **El backlog local manda**: no cambia el estado local, no se revierte la tarjeta y la nota no vuelve a Jira como comentario.
+- **Tarea creada en Jira a tu nombre** (reporter o assignee), en cualquier espacio. Se importa a `tasks.md` con ID estable y metadata `jira`, `origin: jira`, `jira_type`, `jira_project` (si no es VERA), `parent` y `context` (la descripción de Jira). Va a *Tareas en curso* si está en curso, y si no a *Tareas pendientes* (`[x]` si ya está hecha). No se reescribe su título ni su descripción en Jira.
+- **Otros espacios: solo lectura.** Nunca se mueven, comentan ni editan.
+- **Subtareas.** Una tarea con `parent: T-…` o `parent: VERA-N` se crea en Jira como subtarea de ese issue. Si el padre no está en Jira o es de otro espacio, se crea como tarea normal y se avisa.
+- **Escritura segura.** `tasks.md` se relee justo antes de escribir y los IDs nuevos se asignan en ese momento. Se conserva el fin de línea del archivo (CRLF/LF).
+- `JIRA_SYNC_PULL=false` en `.env` (o `--no-pull`) apaga la lectura.
+
+## Formato de las tareas
+
+Gate `e5acb67b`. Las tareas se redactan con `.agents/graph/templates/task-template.md`. Cada campo es una sección de la descripción en Jira: *Contexto, Objetivo, Alcance, Fuera de alcance, Decisiones, Criterios de aceptación, Preguntas abiertas, Pedido original* y *Datos*. Las listas separadas por ` | ` se muestran como viñetas. Si cambia el título o algún campo en `tasks.md`, en la próxima sincronización se actualizan el título y la descripción del issue: se guarda una huella en `jira-map.json` para no repetir.

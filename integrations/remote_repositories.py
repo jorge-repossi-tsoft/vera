@@ -286,7 +286,17 @@ def analyze_remote(name: str, project: str, base: str, head: str, display_name: 
             f"Se analizaron {summary['source_files']} archivos fuente.",
             f"Se encontraron {summary['improvements']} propuestas de mejora y {len(benchmarks)} benchmark(s) declarados.",
         ]
-        snapshot["benchmarks"] = benchmarks
+        snapshot["benchmarks"] = [
+            {
+                **item,
+                "workload": {"kind": "unknown", "declared": False, "name": None, "target": None},
+                "measurement_quality": "pending",
+                "warnings": [],
+                "comparison": {"status": "not_available", "metrics": {}},
+            }
+            for item in benchmarks
+        ]
+        snapshot["benchmark_results"] = []
         snapshot["checks"] = checks
         snapshot["runtime_services"] = runtime_services
         snapshot["skills"] = _skills_with_details(inventory)
@@ -305,9 +315,13 @@ def analyze_remote(name: str, project: str, base: str, head: str, display_name: 
         ]
         snapshot["scalability"]["benchmark"] = {
             "status": "detected_not_executed" if benchmarks else "not_configured",
+            "measurement_quality": "pending" if benchmarks else "not_evaluated",
             "results": [],
             "observed_ratio_largest_to_smallest": None,
             "command": benchmarks[0].get("name") if benchmarks else None,
+            "workload": {"kind": "unknown", "declared": False},
+            "warnings": [],
+            "comparison": {"status": "not_available", "metrics": {}},
             "interpretation": "Benchmark remoto detectado; requiere autorización para ejecutarse en una copia descartable." if benchmarks else "No hay benchmark configurado para esta referencia remota.",
         }
         snapshot["meta"]["stack"] = stack

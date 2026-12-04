@@ -1,0 +1,247 @@
+{
+  "projects": {
+    "VERA": {
+      "baseline_closed": [
+        "T-20261201-001",
+        "T-20261201-002",
+        "T-20261201-003",
+        "T-20261201-004",
+        "T-20261201-005",
+        "T-20261201-006",
+        "T-20261201-007",
+        "T-20261201-008",
+        "T-20261202-001",
+        "T-20261202-002",
+        "T-20261202-003",
+        "T-20261202-004",
+        "T-20261202-005",
+        "T-20261202-006",
+        "T-20261202-007",
+        "T-20261202-008",
+        "T-20261202-009",
+        "T-20261202-010",
+        "T-20261203-001",
+        "T-20261204-001"
+      ],
+      "issues": {
+        "T-20261201-001": {
+          "comments": [
+            "progress:2c07a2aa2bba7dc7",
+            "progress:18266346330a6bcb",
+            "progress:7d0517f1e20b3491"
+          ],
+          "content": "e63e2e7437e5f05e",
+          "key": "VERA-15",
+          "state": "done"
+        },
+        "T-20261201-002": {
+          "comments": [
+            "progress:d4fce54b8fafa5d7",
+            "progress:baff01538b0101fc"
+          ],
+          "content": "1f5b16df4671d7c2",
+          "key": "VERA-16",
+          "state": "done"
+        },
+        "T-20261201-003": {
+          "comments": [
+            "progress:5ab4635d151b4bad",
+            "progress:165c2512c9d906f9",
+            "progress:1c029677e1007269"
+          ],
+          "content": "38c4ef265c2e2355",
+          "key": "VERA-17",
+          "state": "done"
+        },
+        "T-20261201-004": {
+          "comments": [
+            "progress:36a898f573d2ebb0",
+            "progress:67e46b4cdff81ce3",
+            "progress:512e4fc0c92d1091"
+          ],
+          "content": "4b345713e4239361",
+          "key": "VERA-18",
+          "state": "done"
+        },
+        "T-20261201-005": {
+          "comments": [
+            "progress:c7c8c222bddab2ee",
+            "progress:39cd51b2eff34c76"
+          ],
+          "content": "67629559f83b6a85",
+          "key": "VERA-19",
+          "state": "done"
+        },
+        "T-20261201-006": {
+          "comments": [
+            "progress:2d21431eb2c0a241",
+            "progress:5b46bf4ec55828b6",
+            "progress:6685f65177591df5"
+          ],
+          "content": "77f6adbb26dfee18",
+          "key": "VERA-20",
+          "state": "done"
+        },
+        "T-20261201-007": {
+          "comments": [
+            "progress:da97b171efced4d3",
+            "progress:43f0594818ac909b",
+            "progress:9a8bc40df0b16bc4"
+          ],
+          "content": "7bdf5353a139f310",
+          "key": "VERA-21",
+          "state": "done"
+        },
+        "T-20261201-008": {
+          "comments": [
+            "progress:7bc18d4f0d662b6f",
+            "progress:6b68c100d9e42f44",
+            "progress:6ea0854bf37cf94f"
+          ],
+          "content": "8cb17785f6105e2c",
+          "key": "VERA-1",
+          "state": "done"
+        },
+        "T-20261202-001": {
+          "comments": [
+            "progress:cb590702789a95b4"
+          ],
+          "content": "48056cd7348441b8",
+          "key": "VERA-14",
+          "state": "done"
+        },
+        "T-20261202-002": {
+          "comments": [
+            "progress:2d8d309e401db8d0",
+            "progress:43fcf8544de20515"
+          ],
+          "content": "efb70e8a0bb20736",
+          "key": "VERA-2",
+          "state": "done"
+        },
+        "T-20261202-003": {
+          "comments": [
+            "progress:a11f10462fc103da",
+            "progress:311bab850c766c28"
+          ],
+          "content": "5223535b2d2e31ae",
+          "key": "VERA-3",
+          "state": "done"
+        },
+        "T-20261202-004": {
+          "comments": [
+            "progress:fe3a18c2cb566898"
+          ],
+          "content": "44ebbb00e4267151",
+          "key": "VERA-4",
+          "state": "done"
+        },
+        "T-20261202-005": {
+          "comments": [
+            "progress:7e1d2e94e9544e37"
+          ],
+          "content": "b2b648bd33fc5f58",
+          "key": "VERA-5",
+          "state": "done"
+        },
+        "T-20261202-006": {
+          "comments": [
+            "progress:db603b381f288f9c",
+            "progress:ba26f7eaed09688f"
+          ],
+          "content": "af8acbc3c8ebf505",
+          "key": "VERA-6",
+          "state": "done"
+        },
+        "T-20261202-007": {
+          "comments": [
+            "progress:4246b3c88564887a"
+          ],
+          "content": "69bfd09574bb34fe",
+          "key": "VERA-13",
+          "state": "done"
+        },
+        "T-20261202-008": {
+          "comments": [
+            "progress:737374153544ee84"
+          ],
+          "content": "b9a5a17f60d28496",
+          "key": "VERA-7",
+          "state": "done"
+        },
+        "T-20261202-009": {
+          "comments": [
+            "progress:e1f9a7fee7bda930"
+          ],
+          "content": "73484e2ea37b36d5",
+          "key": "VERA-8",
+          "state": "done"
+        },
+        "T-20261202-010": {
+          "comments": [
+            "progress:531ff849d63a17ad"
+          ],
+          "content": "a42e53847e983899",
+          "key": "VERA-12",
+          "state": "done"
+        },
+        "T-20261203-001": {
+          "comments": [
+            "progress:c21abec86a5309df"
+          ],
+          "content": "e8925d3c2d6a7179",
+          "key": "VERA-9",
+          "state": "done"
+        },
+        "T-20261204-001": {
+          "comments": [
+            "progress:a87a8a323484a619",
+            "progress:31b0d8cbb1d03814"
+          ],
+          "content": "d85e87eb6e466c39",
+          "key": "VERA-10",
+          "state": "done"
+        },
+        "T-20261204-002": {
+          "comments": [
+            "progress:57cb282324b13369",
+            "progress:88e0767b9d64c38b",
+            "progress:6437223462f65371",
+            "note:917d8d15575b4f3f",
+            "progress:063660d572215aeb"
+          ],
+          "content": "144e90c3846a2091",
+          "key": "VERA-11",
+          "state": "done"
+        },
+        "T-20261204-003": {
+          "comments": [
+            "progress:614d54ebf8120bdf",
+            "progress:2443e5930874a019",
+            "progress:fee94493c0c5a101"
+          ],
+          "content": "99e7348aafdf7e8b",
+          "key": "VERA-22",
+          "state": "done"
+        },
+        "T-20261204-004": {
+          "comments": [
+            "progress:8d90f9656e536147",
+            "progress:2443e5930874a019"
+          ],
+          "content": "7a54c045545ff6a6",
+          "key": "VERA-23",
+          "state": "done"
+        },
+        "T-20261204-005": {
+          "comments": [],
+          "key": "KAN-1",
+          "origin": "jira",
+          "project": "KAN",
+          "state": "pending"
+        }
+      }
+    }
+  },
+  "version": 1
+}

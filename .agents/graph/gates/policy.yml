@@ -49,6 +49,21 @@ default_severity_by_action:
   deploy: critical
   delete_data: critical
   external_api_call_with_side_effects: critical
+  # Aprobado en gates/approved/: 2026-12-04-jira-task-sync.yml (deaa3c82),
+  # 2026-12-04-task-format-jira-update.yml (e5acb67b) y
+  # 2026-12-04-jira-pull-board.yml (2f1dddb7).
+  # Alcance cerrado, solo vía `py -3 -m integrations.jira`:
+  #   - Escritura en Jira: únicamente en el espacio JIRA_PROJECT_KEY y sobre el
+  #     espejo del backlog GRAPH (crear issues y subtareas con label graph-*,
+  #     moverlos de estado, comentar notas/progreso, actualizar su título y
+  #     descripción). Issues creados en Jira (origin: jira) no se reescriben.
+  #   - Lectura en Jira: issues creados por el usuario o asignados a él, en
+  #     cualquier espacio (los de otros espacios quedan de solo lectura).
+  #   - Escritura en tasks.md: notas "Jira: ..." por cambios hechos en el
+  #     tablero y tareas importadas con ID estable. Nunca cambia el estado de
+  #     una tarea existente.
+  # Cualquier otra escritura en Jira sigue siendo external_api_call_with_side_effects (critical).
+  jira_task_sync: low
 
 # Acciones no listadas arriba: tratar como "high" por defecto hasta que
 # alguien las clasifique explícitamente. Nunca asumir "low" por omisión.

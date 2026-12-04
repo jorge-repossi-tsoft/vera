@@ -66,7 +66,14 @@ type Snapshot = {
     static: Record<string, unknown>;
     benchmark: {
       status?: string;
-      command?: string | null;
+      measurement_quality?: string;
+      command?: string | string[] | null;
+      workload?: {
+        kind?: string;
+        name?: string | null;
+        target?: string | null;
+        declared?: boolean;
+      };
       results: {
         input_size: number;
         median_ms: number;
@@ -80,6 +87,21 @@ type Snapshot = {
       p99_ms?: number | null;
       memory_bytes?: number | null;
       interpretation: string;
+      warnings?: string[];
+      failure_classification?: string | null;
+      next_action?: string | null;
+      evidence?: Record<string, unknown>;
+      comparison?: {
+        status?: string;
+        reason?: string;
+        metrics?: Record<string, {
+          baseline?: number;
+          current?: number;
+          delta?: number;
+          variation_percent?: number | null;
+        }>;
+      };
+      duration_ms?: number | null;
     };
   };
   benchmarks?: Record<string, unknown>[];
@@ -146,7 +168,12 @@ const labels: Record<string, string> = {
   detected_not_executed: "Detectado · no ejecutado",
   detected_not_started: "Detectado · no iniciado",
   completed: "Medido",
-  completed_without_metrics: "Termino sin metricas",
+  completed_without_metrics: "Terminó sin métricas",
+  invalid_metrics: "Contrato inválido",
+  completed_with_warnings: "Medido con advertencias",
+  not_comparable: "No comparable",
+  not_available: "Sin comparación",
+  node_dependency_warning: "Advertencia de dependencias Node",
   blocked: "Bloqueado",
   rejected: "Bloqueado",
   suspected: "Sospechado",
@@ -177,7 +204,9 @@ export default function App() {
     unknown
   > | null>(null);
   const [runningCheck, setRunningCheck] = useState<string | null>(null);
+  const [preparingCheck, setPreparingCheck] = useState<string | null>(null);
   const [runningRuntime, setRunningRuntime] = useState<string | null>(null);
+  const [preparingRuntime, setPreparingRuntime] = useState<string | null>(null);
   const [runningBenchmark, setRunningBenchmark] = useState<string | null>(null);
   const [showExports, setShowExports] = useState(false);
 
@@ -483,6 +512,9 @@ export default function App() {
       if (!response.ok)
         throw new Error(payload.error ?? "No se pudo ejecutar la verificación");
       setSelectedRow({ ...row, status: payload.status, result: payload });
+      let refreshed = await fetch("/api/dashboard");
+      if (!refreshed.ok) refreshed = await fetch("/api/remote-analysis");
+      if (refreshed.ok) setSnapshot((await refreshed.json()) as Snapshot);
     } catch (reason) {
       setSelectedRow({
         ...row,
@@ -493,6 +525,39 @@ export default function App() {
       });
     } finally {
       setRunningCheck(null);
+    }
+  }
+
+  async function prepareCheck(row: Record<string, unknown>) {
+    const checkId = String(row.id ?? "");
+    if (!checkId || !snapshot) return;
+    setPreparingCheck(checkId);
+    try {
+      const response = await fetch(
+        `/api/analyses/${snapshot.run.run_id}/checks/prepare`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ check_id: checkId, confirm: true }),
+        },
+      );
+      const payload = await readApiPayload(response);
+      if (!response.ok)
+        throw new Error(payload.error ?? "No se pudieron preparar las dependencias");
+      setSelectedRow({ ...row, status: payload.status, result: payload });
+      let refreshed = await fetch("/api/dashboard");
+      if (!refreshed.ok) refreshed = await fetch("/api/remote-analysis");
+      if (refreshed.ok) setSnapshot((await refreshed.json()) as Snapshot);
+    } catch (reason) {
+      setSelectedRow({
+        ...row,
+        status: "failed",
+        result: {
+          error: reason instanceof Error ? reason.message : "Error desconocido",
+        },
+      });
+    } finally {
+      setPreparingCheck(null);
     }
   }
 
@@ -550,6 +615,9 @@ export default function App() {
       if (!response.ok)
         throw new Error(payload.error ?? "No se pudo ejecutar el runtime");
       setSelectedRow({ ...row, status: payload.status, result: payload });
+      let refreshed = await fetch("/api/dashboard");
+      if (!refreshed.ok) refreshed = await fetch("/api/remote-analysis");
+      if (refreshed.ok) setSnapshot((await refreshed.json()) as Snapshot);
     } catch (reason) {
       setSelectedRow({
         ...row,
@@ -560,6 +628,43 @@ export default function App() {
       });
     } finally {
       setRunningRuntime(null);
+    }
+  }
+
+  async function prepareRuntime(row: Record<string, unknown>) {
+    const serviceId = String(row.id ?? "");
+    if (!serviceId || !snapshot) return;
+    setPreparingRuntime(serviceId);
+    try {
+      const response = await fetch(
+        `/api/analyses/${snapshot.run.run_id}/runtime/prepare`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            service_id: serviceId,
+            confirm: true,
+            duration_seconds: 8,
+          }),
+        },
+      );
+      const payload = await readApiPayload(response);
+      if (!response.ok)
+        throw new Error(payload.error ?? "No se pudieron preparar las dependencias");
+      setSelectedRow({ ...row, status: payload.status, result: payload });
+      let refreshed = await fetch("/api/dashboard");
+      if (!refreshed.ok) refreshed = await fetch("/api/remote-analysis");
+      if (refreshed.ok) setSnapshot((await refreshed.json()) as Snapshot);
+    } catch (reason) {
+      setSelectedRow({
+        ...row,
+        status: "failed",
+        result: {
+          error: reason instanceof Error ? reason.message : "Error desconocido",
+        },
+      });
+    } finally {
+      setPreparingRuntime(null);
     }
   }
 
@@ -584,7 +689,8 @@ export default function App() {
         status: payload.measurement_status,
         result: payload,
       });
-      const refreshed = await fetch("/api/dashboard");
+      let refreshed = await fetch("/api/dashboard");
+      if (!refreshed.ok) refreshed = await fetch("/api/remote-analysis");
       if (refreshed.ok) setSnapshot((await refreshed.json()) as Snapshot);
     } catch (reason) {
       setSelectedRow({
@@ -717,10 +823,14 @@ export default function App() {
               onSelect={setSection}
               onOpen={setSelectedRow}
               onRunCheck={runCheck}
+              onPrepareCheck={prepareCheck}
               onRunRuntime={runRuntime}
+              onPrepareRuntime={prepareRuntime}
               onRunBenchmark={runBenchmark}
               runningCheck={runningCheck}
+              preparingCheck={preparingCheck}
               runningRuntime={runningRuntime}
+              preparingRuntime={preparingRuntime}
               runningBenchmark={runningBenchmark}
             />
           ) : section === "scalability" ? (
@@ -756,8 +866,12 @@ export default function App() {
             onClose={() => setSelectedRow(null)}
             onRunCheck={runCheck}
             runningCheck={runningCheck}
+            onPrepareCheck={prepareCheck}
+            preparingCheck={preparingCheck}
             onRunRuntime={runRuntime}
             runningRuntime={runningRuntime}
+            onPrepareRuntime={prepareRuntime}
+            preparingRuntime={preparingRuntime}
           />
         )}
         {showAnalyze && (
@@ -877,10 +991,14 @@ function Home({
   onSelect,
   onOpen,
   onRunCheck,
+  onPrepareCheck,
   onRunRuntime,
+  onPrepareRuntime,
   onRunBenchmark,
   runningCheck,
+  preparingCheck,
   runningRuntime,
+  preparingRuntime,
   runningBenchmark,
 }: {
   snapshot: Snapshot;
@@ -888,10 +1006,14 @@ function Home({
   onSelect: (key: SectionKey) => void;
   onOpen: (row: Record<string, unknown>) => void;
   onRunCheck: (row: Record<string, unknown>) => void;
+  onPrepareCheck: (row: Record<string, unknown>) => void;
   onRunRuntime: (row: Record<string, unknown>) => void;
+  onPrepareRuntime: (row: Record<string, unknown>) => void;
   onRunBenchmark: (row: Record<string, unknown>) => void;
   runningCheck: string | null;
+  preparingCheck: string | null;
   runningRuntime: string | null;
+  preparingRuntime: string | null;
   runningBenchmark: string | null;
 }) {
   const attentionRows = [...snapshot.quality, ...snapshot.usability].slice(
@@ -949,10 +1071,14 @@ function Home({
         onSelect={onSelect}
         onOpen={onOpen}
         onRunCheck={onRunCheck}
+        onPrepareCheck={onPrepareCheck}
         onRunRuntime={onRunRuntime}
+        onPrepareRuntime={onPrepareRuntime}
         onRunBenchmark={onRunBenchmark}
         runningCheck={runningCheck}
+        preparingCheck={preparingCheck}
         runningRuntime={runningRuntime}
+        preparingRuntime={preparingRuntime}
         runningBenchmark={runningBenchmark}
       />
       <div className="home-grid">
@@ -1111,28 +1237,52 @@ function ActionCenter({
   onSelect,
   onOpen,
   onRunCheck,
+  onPrepareCheck,
   onRunRuntime,
+  onPrepareRuntime,
   onRunBenchmark,
   runningCheck,
+  preparingCheck,
   runningRuntime,
+  preparingRuntime,
   runningBenchmark,
 }: {
   snapshot: Snapshot;
   onSelect: (key: SectionKey) => void;
   onOpen: (row: Record<string, unknown>) => void;
   onRunCheck: (row: Record<string, unknown>) => void;
+  onPrepareCheck: (row: Record<string, unknown>) => void;
   onRunRuntime: (row: Record<string, unknown>) => void;
+  onPrepareRuntime: (row: Record<string, unknown>) => void;
   onRunBenchmark: (row: Record<string, unknown>) => void;
   runningCheck: string | null;
+  preparingCheck: string | null;
   runningRuntime: string | null;
+  preparingRuntime: string | null;
   runningBenchmark: string | null;
 }) {
   const pendingChecks = snapshot.checks.filter((row) => row.status === "detected_not_executed");
+  const checksNeedPreparation = snapshot.checks.filter((row) => {
+    const result = row.result;
+    return Boolean(
+      result &&
+        typeof result === "object" &&
+        (result as Record<string, unknown>).preparation_required === true,
+    );
+  });
   const pendingRuntime = snapshot.runtime_services.filter((row) => row.status === "detected_not_started");
+  const runtimeNeedsPreparation = snapshot.runtime_services.filter((row) => {
+    const result = row.result;
+    return Boolean(
+      result &&
+        typeof result === "object" &&
+        (result as Record<string, unknown>).preparation_required === true,
+    );
+  });
   const pendingBenchmarks = (snapshot.benchmarks ?? []).filter((row) => row.status === "detected_not_executed");
   const proposedImprovements = snapshot.improvements.filter((row) => row.status === "proposed");
   const candidates = [...snapshot.quality, ...snapshot.usability].filter((row) => row.status === "candidate");
-  const total = pendingChecks.length + pendingRuntime.length + pendingBenchmarks.length + proposedImprovements.length;
+  const total = pendingChecks.length + checksNeedPreparation.length + pendingRuntime.length + runtimeNeedsPreparation.length + pendingBenchmarks.length + proposedImprovements.length;
 
   return (
     <section className="panel action-center" aria-label="Acciones recomendadas por VERA">
@@ -1160,6 +1310,18 @@ function ActionCenter({
               viewLabel="Ver verificaciones"
             />
           ) : null}
+          {checksNeedPreparation.length ? (
+            <ActionRow
+              title="Preparar dependencias y reintentar verificaciones"
+              description="Instala las dependencias del proyecto en una copia temporal y vuelve a ejecutar build, lint o test para separar bloqueos de errores reales."
+              count={checksNeedPreparation.length}
+              actionLabel={preparingCheck ? "Preparando..." : "Preparar y ejecutar"}
+              disabled={Boolean(preparingCheck)}
+              onAction={() => onPrepareCheck(checksNeedPreparation[0])}
+              onView={() => onSelect("checks")}
+              viewLabel="Ver verificaciones"
+            />
+          ) : null}
           {pendingRuntime.length ? (
             <ActionRow
               title="Probar comportamiento runtime"
@@ -1168,6 +1330,18 @@ function ActionCenter({
               actionLabel={runningRuntime ? "Probando..." : "Probar ahora"}
               disabled={Boolean(runningRuntime)}
               onAction={() => onRunRuntime(pendingRuntime[0])}
+              onView={() => onSelect("runtime")}
+              viewLabel="Ver runtime"
+            />
+          ) : null}
+          {runtimeNeedsPreparation.length ? (
+            <ActionRow
+              title="Preparar dependencias y reintentar runtime"
+              description="Instala las dependencias Node en una copia temporal, sin modificar el repositorio original, y vuelve a comprobar si el servicio arranca."
+              count={runtimeNeedsPreparation.length}
+              actionLabel={preparingRuntime ? "Preparando..." : "Preparar y probar"}
+              disabled={Boolean(preparingRuntime)}
+              onAction={() => onPrepareRuntime(runtimeNeedsPreparation[0])}
               onView={() => onSelect("runtime")}
               viewLabel="Ver runtime"
             />
@@ -1697,15 +1871,23 @@ function DetailDrawer({
   onClose,
   onRunCheck,
   runningCheck,
+  onPrepareCheck,
+  preparingCheck,
   onRunRuntime,
   runningRuntime,
+  onPrepareRuntime,
+  preparingRuntime,
 }: {
   row: Record<string, unknown>;
   onClose: () => void;
   onRunCheck?: (row: Record<string, unknown>) => void;
   runningCheck?: string | null;
+  onPrepareCheck?: (row: Record<string, unknown>) => void;
+  preparingCheck?: string | null;
   onRunRuntime?: (row: Record<string, unknown>) => void;
   runningRuntime?: string | null;
+  onPrepareRuntime?: (row: Record<string, unknown>) => void;
+  preparingRuntime?: string | null;
 }) {
   const evidence =
     row.evidence ??
@@ -1805,6 +1987,31 @@ function DetailDrawer({
             </button>
           </div>
         ) : null}
+        {row.command &&
+        onPrepareCheck &&
+        row.result &&
+        typeof row.result === "object" &&
+        (row.result as Record<string, unknown>).preparation_required === true ? (
+          <div className="check-action dependency-action">
+            <p>
+              El check quedó bloqueado por dependencias. VERA puede preparar el
+              entorno en una copia temporal y volver a ejecutar este comando.
+            </p>
+            <small>
+              No modifica el proyecto original. Se usa el lockfile detectado,
+              se omiten scripts de instalación y se informa cualquier timeout.
+            </small>
+            <button
+              className="primary-button"
+              disabled={preparingCheck === String(row.id)}
+              onClick={() => onPrepareCheck(row)}
+            >
+              {preparingCheck === String(row.id)
+                ? "Preparando dependencias..."
+                : "Preparar dependencias y volver a ejecutar"}
+            </button>
+          </div>
+        ) : null}
         {row.runtime &&
         row.status === "detected_not_started" &&
         onRunRuntime ? (
@@ -1818,6 +2025,33 @@ function DetailDrawer({
               {runningRuntime === String(row.id)
                 ? "Iniciando y probando…"
                 : "Iniciar prueba de runtime"}
+            </button>
+          </div>
+        ) : null}
+        {row.runtime &&
+        onPrepareRuntime &&
+        row.result &&
+        typeof row.result === "object" &&
+        (row.result as Record<string, unknown>).preparation_required === true ? (
+          <div className="check-action dependency-action">
+            <p>
+              Faltan dependencias en la copia de prueba. VERA puede ejecutar
+              <code> npm ci </code> o <code> npm install </code> dentro de una
+              copia temporal y volver a probar el servicio.
+            </p>
+            <small>
+              No modifica tu proyecto original. Puede requerir red y tardar
+              hasta unos minutos; los scripts de instalación se omiten por
+              seguridad.
+            </small>
+            <button
+              className="primary-button"
+              disabled={preparingRuntime === String(row.id)}
+              onClick={() => onPrepareRuntime(row)}
+            >
+              {preparingRuntime === String(row.id)
+                ? "Preparando dependencias..."
+                : "Preparar dependencias y volver a probar"}
             </button>
           </div>
         ) : null}
@@ -1857,10 +2091,12 @@ function BenchmarkSummary({
   const statusText: Record<string, string> = {
     detected_not_executed: "Detectado · no ejecutado",
     completed: "Medido",
-    completed_without_metrics: "Termino sin metricas",
-    failed: "Fallo",
+    completed_without_metrics: "Terminó sin métricas",
+    invalid_metrics: "Contrato de métricas inválido",
+    failed: "Falló la ejecución",
     timeout: "Tiempo agotado",
     blocked: "Bloqueado por politica",
+    node_dependency_warning: "Advertencia de dependencias Node",
   };
   return (
     <section className="panel benchmark-summary">
@@ -1876,6 +2112,35 @@ function BenchmarkSummary({
           {benchmarks.map((benchmark) => {
             const id = String(benchmark.id ?? "");
             const status = String(benchmark.status ?? "detected_not_executed");
+            const result = (
+              benchmark.result && typeof benchmark.result === "object"
+                ? benchmark.result
+                : benchmark
+            ) as Record<string, unknown>;
+            const workload = (
+              result.workload && typeof result.workload === "object"
+                ? result.workload
+                : {}
+            ) as Record<string, unknown>;
+            const quality = String(
+              result.measurement_quality ?? benchmark.measurement_quality ?? "",
+            );
+            const warnings = Array.isArray(result.warnings)
+              ? (result.warnings as unknown[]).map(String)
+              : Array.isArray(benchmark.warnings)
+                ? (benchmark.warnings as unknown[]).map(String)
+                : [];
+            const comparison = (
+              result.comparison && typeof result.comparison === "object"
+                ? result.comparison
+                : benchmark.comparison && typeof benchmark.comparison === "object"
+                  ? benchmark.comparison
+                  : {}
+            ) as Record<string, unknown>;
+            const displayStatus =
+              status === "completed" && quality === "warning"
+                ? "completed_with_warnings"
+                : status;
             const label = String(
               benchmark.name ?? benchmark.script ?? benchmark.entrypoint ?? id,
             );
@@ -1890,7 +2155,30 @@ function BenchmarkSummary({
                         "comando local",
                     )}
                   </code>
-                  <p>{statusText[status] ?? status}</p>
+                  <p>
+                    {statusText[displayStatus] ?? status}
+                    {workload.kind ? ` · workload ${String(workload.kind)}` : ""}
+                  </p>
+                  {workload.target ? (
+                    <small>Objetivo: {String(workload.target)}</small>
+                  ) : null}
+                  {warnings.length ? (
+                    <small className="benchmark-warning">
+                      {warnings.join(" ")}
+                    </small>
+                  ) : null}
+                  {comparison.status === "comparable" ? (
+                    <small className="benchmark-comparison">
+                      Comparación disponible con una corrida anterior.
+                    </small>
+                  ) : comparison.status === "not_comparable" ? (
+                    <small className="benchmark-warning">
+                      {String(comparison.reason ?? "Corrida no comparable.")}
+                    </small>
+                  ) : null}
+                  {result.next_action ? (
+                    <small>Próximo paso: {String(result.next_action)}</small>
+                  ) : null}
                 </div>
                 {status === "detected_not_executed" ? (
                   <button
@@ -1903,7 +2191,7 @@ function BenchmarkSummary({
                       : "Ejecutar benchmark"}
                   </button>
                 ) : (
-                  <Tag value={status} />
+                  <Tag value={displayStatus} />
                 )}
               </article>
             );
@@ -1953,7 +2241,14 @@ const results = [100, 1000, 5000].map((input_size) => {
   }
 })
 
-console.log("VERA_BENCHMARK_JSON " + JSON.stringify({ results, errors: 0 }))`;
+console.log("VERA_BENCHMARK_JSON " + JSON.stringify({
+  workload_type: "synthetic",
+  workload_name: "ejemplo de carga",
+  target: "reemplazar por el flujo real del proyecto",
+  inputs: [100, 1000, 5000],
+  results,
+  errors: 0,
+}))`;
 
   async function copy(label: string, value: string) {
     await navigator.clipboard?.writeText(value);
@@ -1971,8 +2266,9 @@ console.log("VERA_BENCHMARK_JSON " + JSON.stringify({ results, errors: 0 }))`;
           <p className="eyebrow">CÓMO HABILITARLO</p>
           <h3>Agregar un benchmark al proyecto</h3>
           <p>
-            VERA necesita un comando seguro y una línea de métricas para medir
-            workload real. Copiá cada bloque en la ubicación indicada.
+            VERA necesita un comando seguro, una línea de métricas y el tipo de
+            workload para separar una medición sintética de un flujo real.
+            Copiá cada bloque en la ubicación indicada.
           </p>
         </div>
         <span className="signal">2 archivos</span>
@@ -2014,6 +2310,72 @@ console.log("VERA_BENCHMARK_JSON " + JSON.stringify({ results, errors: 0 }))`;
           </small>
         </div>
       </div>
+    </div>
+  );
+}
+
+function BenchmarkEvidence({
+  benchmark,
+}: {
+  benchmark: Snapshot["scalability"]["benchmark"];
+}) {
+  const metrics = [
+    ["throughput", benchmark.throughput],
+    ["errores", benchmark.errors],
+    ["p50", benchmark.p50_ms == null ? null : `${benchmark.p50_ms} ms`],
+    ["p95", benchmark.p95_ms == null ? null : `${benchmark.p95_ms} ms`],
+    ["p99", benchmark.p99_ms == null ? null : `${benchmark.p99_ms} ms`],
+    ["memoria", benchmark.memory_bytes],
+  ].filter(([, value]) => value !== null && value !== undefined);
+  const comparison = benchmark.comparison;
+  const evidence = benchmark.evidence ?? {};
+  const command = Array.isArray(benchmark.command)
+    ? benchmark.command.join(" ")
+    : benchmark.command;
+  return (
+    <div className="benchmark-evidence">
+      <div className="benchmark-evidence-grid">
+        {metrics.map(([label, value]) => (
+          <div key={String(label)}>
+            <span>{String(label)}</span>
+            <strong>{String(value)}</strong>
+          </div>
+        ))}
+        {benchmark.duration_ms != null ? (
+          <div>
+            <span>duración</span>
+            <strong>{benchmark.duration_ms} ms</strong>
+          </div>
+        ) : null}
+      </div>
+      <div className="benchmark-evidence-meta">
+        <span>Fuente: {String(evidence.source ?? "ejecución aislada")}</span>
+        <span>Archivo: {String(evidence.file ?? "no declarado")}</span>
+        <span>Comando: {command ? String(command) : "no disponible"}</span>
+      </div>
+      {comparison?.status === "comparable" ? (
+        <div className="benchmark-comparison-detail">
+          <strong>Comparación con la corrida anterior</strong>
+          {Object.entries(comparison.metrics ?? {}).map(([key, item]) => (
+            <span key={key}>
+              {key}: {String(item.baseline)} → {String(item.current)}
+              {item.variation_percent == null
+                ? " (variación no calculable)"
+                : ` (${item.variation_percent > 0 ? "+" : ""}${item.variation_percent}%)`}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {benchmark.failure_classification ? (
+        <p className="benchmark-warning">
+          Clasificación: {benchmark.failure_classification}
+        </p>
+      ) : null}
+      {benchmark.next_action ? (
+        <p className="benchmark-next-action">
+          Próximo paso verificable: {benchmark.next_action}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -2115,6 +2477,7 @@ function Scalability({
             )}
           </div>
           <p className="small-note">{data.benchmark.interpretation}</p>
+          <BenchmarkEvidence benchmark={data.benchmark} />
         </div>
         <div className="panel scale-card">
           <div className="panel-heading">

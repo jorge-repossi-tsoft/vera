@@ -130,7 +130,24 @@ def _markdown(snapshot: dict[str, Any]) -> str:
     lines += ["", "## Escalabilidad estructural", "", f"- Archivos fuente: **{scalability.get('source_files', 'No evaluado')}**", f"- Líneas fuente: **{scalability.get('source_lines', 'No evaluado')}**", f"- Funciones: **{scalability.get('functions', 'No evaluado')}**", f"- Rutas: **{scalability.get('routes', 'No evaluado')}**", "", "### Hotspots por fan-in", ""]
     hotspots = scalability.get("hotspots", [])
     lines.extend([f"- `{item.get('file')}` — {item.get('count')} referencias" for item in hotspots] or ["No hay hotspots calculados."])
-    lines += ["", "### Rendimiento ejecutado", "", f"- Estado: **{benchmark.get('status', 'not_configured')}**", f"- Interpretacion: {benchmark.get('interpretation', 'No hay benchmark configurado.')}"]
+    workload = benchmark.get("workload", {}) if isinstance(benchmark.get("workload"), dict) else {}
+    comparison = benchmark.get("comparison", {}) if isinstance(benchmark.get("comparison"), dict) else {}
+    lines += [
+        "",
+        "### Rendimiento ejecutado",
+        "",
+        f"- Estado: **{benchmark.get('status', 'not_configured')}**",
+        f"- Calidad: **{benchmark.get('measurement_quality', 'no_evaluado')}**",
+        f"- Workload: **{workload.get('kind', 'no declarado')}**",
+        f"- Objetivo: **{workload.get('target', 'no declarado')}**",
+        f"- Interpretación: {benchmark.get('interpretation', 'No hay benchmark configurado.')}",
+    ]
+    if benchmark.get("next_action"):
+        lines.append(f"- Próximo paso verificable: {benchmark.get('next_action')}")
+    if benchmark.get("command"):
+        lines.append(f"- Comando: `{ ' '.join(str(item) for item in benchmark['command']) }`")
+    if benchmark.get("duration_ms") is not None:
+        lines.append(f"- Duración: **{benchmark.get('duration_ms')} ms**")
     if benchmark.get("throughput") is not None:
         lines.append(f"- Throughput: **{benchmark.get('throughput')}**")
     if benchmark.get("errors") is not None:
@@ -138,6 +155,15 @@ def _markdown(snapshot: dict[str, Any]) -> str:
     for key in ("p50_ms", "p95_ms", "p99_ms"):
         if benchmark.get(key) is not None:
             lines.append(f"- {key}: **{benchmark.get(key)} ms**")
+    if benchmark.get("warnings"):
+        lines.append("- Advertencias:")
+        lines.extend(f"  - {warning}" for warning in benchmark["warnings"])
+    if comparison.get("status") == "comparable":
+        lines.append("- Comparación: **compatible con la corrida anterior**")
+        for key, item in comparison.get("metrics", {}).items():
+            lines.append(f"  - {key}: {item.get('baseline')} → {item.get('current')} ({item.get('variation_percent', 'n/d')}%)")
+    elif comparison.get("status") == "not_comparable":
+        lines.append(f"- Comparación: **no comparable** — {comparison.get('reason', 'contrato incompatible')}")
     if benchmarks:
         lines += ["", "Benchmarks detectados:"]
         lines.extend(f"- `{item.get('name', item.get('id'))}` — `{item.get('status', 'sin estado')}`" for item in benchmarks)

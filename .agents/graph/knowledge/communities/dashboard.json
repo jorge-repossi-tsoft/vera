@@ -1,10 +1,10 @@
 {
   "id": "community/dashboard",
   "name": "Almacén y dashboard de evidencia",
-  "references": ["dashboard", "dashboard/phase-7", "dashboard/frontend", "dashboard/phase-7-1", "dashboard/phase-7-2", "dashboard/phase-8", "dashboard/phase-9", "dashboard/phase-10", "dashboard/phase-11", "dashboard/phase-12"],
+  "references": ["dashboard", "dashboard/phase-7", "dashboard/frontend", "dashboard/phase-7-1", "dashboard/phase-7-2", "dashboard/phase-8", "dashboard/phase-9", "dashboard/phase-10", "dashboard/phase-11", "dashboard/phase-11-1", "dashboard/phase-12"],
   "referenced_by": ["project-pilot", "sandbox", "security", "analysis", "improvements", "capabilities"],
   "history": {
-    "last_updated": "2026-12-02",
-    "reason": "Cierre de la Fase 12"
+    "last_updated": "2026-12-04",
+    "reason": "Cierre de la Fase 11.1"
   }
 }
