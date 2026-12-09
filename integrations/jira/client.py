@@ -10,6 +10,7 @@ import urllib.request
 from typing import Any, Callable
 
 from .config import JiraConfig
+from .oauth import OAuthError, OAuthTokenProvider
 
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_ADF_TEXT = 30_000
@@ -102,12 +103,19 @@ class JiraClient:
     def __init__(self, config: JiraConfig, transport: Transport | None = None, timeout: float = 20.0) -> None:
         if not config.configured:
             raise JiraError("not_configured", "Faltan variables de Jira en .env: " + ", ".join(config.missing) + ".")
-        self.base_url = config.base_url
+        self.config = config
         self.timeout = timeout
         self._transport = transport or _urllib_transport
-        credentials = f"{config.email}:{config.api_token}".encode("utf-8")
-        self._authorization = "Basic " + base64.b64encode(credentials).decode("ascii")
-        self._secrets = tuple(secret for secret in (config.api_token, self._authorization) if secret)
+        self._oauth: OAuthTokenProvider | None = None
+        if config.auth_mode == "oauth":
+            self.base_url = f"https://api.atlassian.com/ex/jira/{urllib.parse.quote(config.cloud_id, safe='')}"
+            self._oauth = OAuthTokenProvider(config, transport=self._transport, timeout=timeout)
+            self._authorization = ""
+        else:
+            self.base_url = config.base_url
+            credentials = f"{config.email}:{config.api_token}".encode("utf-8")
+            self._authorization = "Basic " + base64.b64encode(credentials).decode("ascii")
+        self._secrets = tuple(secret for secret in (config.api_token, config.oauth_client_secret, self._authorization) if secret)
 
     # --- lectura -----------------------------------------------------------
     def myself(self) -> dict[str, Any]:
@@ -181,11 +189,29 @@ class JiraClient:
         self._call("PUT", f"issue/{_quote(key)}", {"update": {"labels": [{"add": label} for label in labels]}})
 
     # --- transporte --------------------------------------------------------
-    def _call(self, method: str, path: str, body: Any = None, query: dict[str, str] | None = None) -> Any:
+    def _authorization_header(self) -> str:
+        if self._oauth is None:
+            return self._authorization
+        try:
+            token = self._oauth.access_token()
+        except OAuthError as exc:
+            raise JiraError(exc.code, str(exc), exc.status) from None
+        self._secrets = tuple(secret for secret in (*self._secrets, token, *self._oauth.secrets) if secret)
+        return f"Bearer {token}"
+
+    def _call(
+        self,
+        method: str,
+        path: str,
+        body: Any = None,
+        query: dict[str, str] | None = None,
+        *,
+        _retry_auth: bool = True,
+    ) -> Any:
         url = f"{self.base_url}/rest/api/3/{path}"
         if query:
             url = f"{url}?{urllib.parse.urlencode(query)}"
-        headers = {"Accept": "application/json", "Authorization": self._authorization, "User-Agent": USER_AGENT}
+        headers = {"Accept": "application/json", "Authorization": self._authorization_header(), "User-Agent": USER_AGENT}
         data = None
         if body is not None:
             data = json.dumps(body).encode("utf-8")
@@ -194,6 +220,9 @@ class JiraClient:
         try:
             _status, payload = self._transport(request, self.timeout)
         except urllib.error.HTTPError as exc:
+            if exc.code == 401 and self._oauth is not None and _retry_auth:
+                self._oauth.invalidate()
+                return self._call(method, path, body, query, _retry_auth=False)
             raise self._http_error(exc) from None
         except (urllib.error.URLError, TimeoutError, OSError):
             raise JiraError("network_error", "No se pudo conectar con Jira. Revisá JIRA_BASE_URL y la conexión.", 502) from None
@@ -223,6 +252,8 @@ class JiraClient:
         detail = self._scrub(detail)[:300]
         suffix = f" Detalle: {detail}" if detail else ""
         if exc.code == 401:
+            if self.config.auth_mode == "oauth":
+                return JiraError("auth_failed", "Jira rechazó la sesión OAuth: ejecutá `py -3 -m integrations.jira.oauth login` y revisá los permisos.", 401)
             return JiraError("auth_failed", "Jira rechazó las credenciales: revisá JIRA_EMAIL y JIRA_API_TOKEN en .env.", 401)
         if exc.code == 403:
             return JiraError("permission_denied", "La cuenta no tiene permiso para esta operación en Jira." + suffix, 403)

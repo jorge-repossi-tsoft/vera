@@ -222,8 +222,35 @@ class SyncState:
     def project(self, key: str) -> dict[str, Any] | None:
         return self.data["projects"].get(key)
 
-    def init_project(self, key: str, baseline_closed: set[str]) -> dict[str, Any]:
-        return self.data["projects"].setdefault(key, {"baseline_closed": sorted(baseline_closed), "issues": {}})
+    def init_project(
+        self,
+        key: str,
+        baseline_closed: set[str],
+        *,
+        site: str = "",
+        cloud_id: str = "",
+    ) -> dict[str, Any]:
+        return self.data["projects"].setdefault(
+            key,
+            {
+                "baseline_closed": sorted(baseline_closed),
+                "issues": {},
+                "site": site,
+                "cloud_id": cloud_id,
+            },
+        )
+
+    def reinitialize_project(self, key: str, *, site: str, cloud_id: str, backup_dir: Path) -> Path | None:
+        """Respalda y vacía solo el mapping del proyecto antes de cambiar de sitio."""
+        project = self.data["projects"].get(key)
+        backup: Path | None = None
+        if project is not None:
+            backup_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            backup = backup_dir / f"jira-map-{key.lower()}-before-oauth-{stamp}.json"
+            backup.write_text(json.dumps({"version": self.data.get("version", 1), "projects": {key: project}}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        self.data["projects"][key] = {"baseline_closed": [], "issues": {}, "site": site, "cloud_id": cloud_id}
+        return backup
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -302,8 +329,25 @@ class JiraSync:
     def _project_state(self, tasks: list[BacklogTask]) -> dict[str, Any]:
         project = self.state.project(self.config.project_key)
         if project is None:
-            project = self.state.init_project(self.config.project_key, {task.id for task in tasks if task.state in CLOSED_STATES})
+            project = self.state.init_project(
+                self.config.project_key,
+                {task.id for task in tasks if task.state in CLOSED_STATES},
+                site=self.config.base_url,
+                cloud_id=self.config.cloud_id,
+            )
             self._save()
+        elif self.config.auth_mode == "oauth":
+            stored_site = str(project.get("site") or "")
+            if project.get("issues") and not stored_site:
+                raise JiraError(
+                    "state_needs_reconcile",
+                    "jira-map.json tiene mappings históricos sin sitio; ejecutá `py -3 -m integrations.jira --reinitialize-site` antes de sincronizar.",
+                )
+            if stored_site and stored_site.casefold() != self.config.base_url.casefold():
+                raise JiraError(
+                    "state_site_mismatch",
+                    "jira-map.json pertenece a otro sitio Jira; ejecutá `py -3 -m integrations.jira --reinitialize-site` antes de sincronizar.",
+                )
         project.setdefault("issues", {})
         return project
 
@@ -684,6 +728,7 @@ def run_check(config: JiraConfig, client: JiraClient) -> list[str]:
     lines = [
         f"Conectado como: {me.get('displayName', '?')} (también es el responsable por defecto)",
         f"Sitio: {config.base_url}",
+        "Autenticación: " + ("OAuth 2.0 (3LO)" if config.auth_mode == "oauth" else "API token"),
         f"Espacio: {project.get('name', '?')} ({project.get('key', config.project_key)})",
         f"Tipo de issue para tareas: {chosen.get('name') if chosen else 'NO ENCONTRADO'}",
         f"Tipo de issue para subtareas: {subtask.get('name') if subtask else 'NO ENCONTRADO'}",
@@ -815,6 +860,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backfill", action="store_true", help="incluye las tareas que ya estaban cerradas antes de la primera sincronización")
     parser.add_argument("--task", action="append", default=[], metavar="T-ID", help="limita la escritura del espejo a esa tarea (repetible)")
     parser.add_argument("--no-pull", action="store_true", help="no lee el tablero (solo escribe el espejo)")
+    parser.add_argument(
+        "--reinitialize-site",
+        action="store_true",
+        help="respalda y reinicia solo el mapping del proyecto para un sitio Jira nuevo",
+    )
     parser.add_argument("--quiet", action="store_true", help="modo hook: sin salida y silencioso si Jira no está configurado")
     args = parser.parse_args(argv)
 
@@ -823,6 +873,23 @@ def main(argv: list[str] | None = None) -> int:
             print(line)
 
     config = JiraConfig.load()
+    if args.reinitialize_site:
+        if not config.base_url or not config.project_key:
+            print("Para reinicializar el mapping faltan JIRA_BASE_URL y JIRA_PROJECT_KEY en .env.")
+            return 2
+        state = SyncState.load(STATE_FILE)
+        backup = state.reinitialize_project(
+            config.project_key,
+            site=config.base_url,
+            cloud_id=config.cloud_id,
+            backup_dir=RUNTIME_DIR,
+        )
+        state.save()
+        if backup:
+            print(f"Mapping de {config.project_key} reiniciado. Respaldo local: {backup}")
+        else:
+            print(f"Mapping de {config.project_key} inicializado para {config.base_url}.")
+        return 0
     if not config.enabled:
         say("Sincronización con Jira desactivada (JIRA_SYNC_ENABLED=false).")
         return 0

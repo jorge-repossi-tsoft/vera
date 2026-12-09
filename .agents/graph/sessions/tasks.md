@@ -133,6 +133,18 @@
     - original: tenemos un skill que te acomoda o redacta bien las tareas? para que queden más profesional y se entienda mejor lo que se requiere
 ### Tareas en curso
 - [ ] <tarea en progreso si aplica>
+- [x] Completar la integración OAuth local de Jira para VERA
+    - id: T-20261204-011
+    - type: integration-jira
+    - gate: 17744d10-ba67-47de-a898-80c059ab392e
+    - context: La aplicación OAuth de Atlassian ya existe y tiene configurados los scopes clásicos read:jira-user, read:jira-work y write:jira-work. El login local todavía no persiste JIRA_CLOUD_ID ni JIRA_OAUTH_REFRESH_TOKEN porque el callback tuvo conflictos con el puerto 8765 y sesiones OAuth anteriores.
+    - goal: Que la integración local de VERA pueda autenticarse mediante OAuth 2.0 contra one-atlas-csoh.atlassian.net y quede lista para sincronizar tasks.md con el proyecto Jira VERA.
+    - scope: Corregir el flujo de callback local para evitar conflictos de procesos y estados OAuth obsoletos | Completar una autorización OAuth nueva y persistir JIRA_CLOUD_ID y JIRA_OAUTH_REFRESH_TOKEN en .env | Verificar la configuración con integrations.jira --check | Ejecutar un dry-run de la sincronización con backfill y revisar el resultado antes de escribir en Jira
+    - out_of_scope: Crear otra aplicación OAuth | Usar o reactivar API tokens | Borrar o modificar issues existentes en Jira | Cambiar el dashboard de VERA
+    - decisions: La aplicación OAuth es de acceso resource-level | El sitio objetivo es one-atlas-csoh.atlassian.net y el proyecto espejo es VERA | El backlog local tasks.md sigue siendo la fuente de verdad | Se conserva el onboarding existente de VERA y el backfill se ejecuta primero en dry-run
+    - acceptance: Cuando ejecuto el login OAuth con una sesión nueva y autorizo el sitio VERA → el proceso termina sin error y guarda JIRA_CLOUD_ID y JIRA_OAUTH_REFRESH_TOKEN | Cuando ejecuto integrations.jira --check → indica que Jira está configurado en modo OAuth | Cuando ejecuto la sincronización con --dry-run --backfill → muestra el plan de reconciliación sin escribir en Jira | Cuando reviso el plan → no propone borrar los issues existentes VERA-1 a VERA-8
+    - questions: Ninguna
+    - original: Dejame una tarea para retomar más tarde lo que se tiene que hacer claramente con la integración OAuth/MCP de Jira.
 - [ ] Dividir App.tsx en componentes, hooks, interfaces y servicios con una arquitectura por carpetas
     - id: T-20261204-010
     - type: frontend-architecture

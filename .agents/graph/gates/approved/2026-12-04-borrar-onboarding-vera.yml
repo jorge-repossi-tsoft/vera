@@ -1,0 +1,32 @@
+proposal_id: 59d1311d-ab27-4517-a27b-0f376059a59c
+severity: critical
+title: "Borrar las tarjetas de onboarding VERA-1 a VERA-8 de Jira y sus tareas importadas"
+status: pending_human_approval
+what_was_tried: >
+  La primera sincronización real (OAuth, 2026-12-04 20:06) importó a tasks.md las
+  8 tarjetas de onboarding que Jira crea por defecto en el espacio VERA (VERA-1 a
+  VERA-8) como tareas pendientes T-20261204-012 a T-20261204-019, y les dejó un
+  mapping en jira-map.json. El usuario pidió borrar VERA-1 a VERA-8. El cliente de
+  la sincronización no borra issues (por diseño), y si una tarjeta mapeada
+  desaparece de Jira la sincronización falla con not_found, así que el borrado
+  remoto y la limpieza local tienen que hacerse juntos.
+why_uncertain: >
+  Borrar issues en Jira es irreversible y está fuera del alcance cerrado de
+  jira_task_sync. Requiere aprobación humana explícita.
+scope:
+  - "Poner JIRA_SYNC_ENABLED=false en .env mientras dura la operación, para que el hook no sincronice a mitad de camino."
+  - "Verificar antes de borrar que cada clave VERA-1..VERA-8 sea del proyecto VERA, no tenga labels graph-* y su título coincida con el onboarding importado."
+  - "Borrar en Jira exactamente VERA-1 a VERA-8 (DELETE /rest/api/3/issue/{key}, sin subtareas en cascada: si alguna tiene subtareas, se aborta y se avisa)."
+  - "Quitar de tasks.md los bloques T-20261204-012 a T-20261204-019 y sus entradas en jira-map.json (con respaldo previo del mapping)."
+  - "Restaurar JIRA_SYNC_ENABLED y ejecutar --dry-run: debe dar 0 acciones."
+out_of_scope:
+  - "Borrar cualquier otra tarjeta (incluida VERA-38, la prueba salteada de KAN-1)."
+  - "Agregar el borrado como capacidad permanente de la sincronización."
+  - "Cambiar la regla de importación de tarjetas del tablero."
+acceptance:
+  - "Cuando busco VERA-1..VERA-8 en Jira → no existen."
+  - "Cuando abro tasks.md → no están T-20261204-012..019."
+  - "Cuando corro --dry-run → 0 acciones y ningún not_found."
+  - "VERA-9 a VERA-38 quedan intactas."
+rollback:
+  - "El borrado en Jira no tiene vuelta atrás; el respaldo de jira-map.json y git permiten revertir la parte local."

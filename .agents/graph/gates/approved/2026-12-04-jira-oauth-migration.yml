@@ -1,0 +1,113 @@
+proposal_id: 17744d10-ba67-47de-a898-80c059ab392e
+severity: critical
+title: "Migrar la sincronización Jira de API Token a OAuth 2.0 3LO"
+status: pending_human_approval
+what_was_tried: >
+  Se consultó el nodo de conocimiento integrations/jira, el historial de la
+  sincronización, los gates aprobados de Jira y el backlog persistente. La
+  integración ya implementa el espejo tasks.md <-> Jira, pull, push, estados,
+  comentarios, responsables, subtareas, hook e idempotencia, pero
+  integrations/jira/client.py autentica con Basic usando JIRA_EMAIL y
+  JIRA_API_TOKEN. La configuración local ya apunta a
+  https://one-atlas-csoh.atlassian.net y al proyecto VERA, pero
+  `py -3 -m integrations.jira --check` devuelve auth_failed porque la política
+  de TSOFT bloquea los API tokens. El MCP OAuth de Atlassian funciona en Codex,
+  pero esa sesión no entrega sus credenciales al proceso Python. La lectura
+  MCP confirmó que el nuevo proyecto VERA contiene VERA-1 a VERA-8 como tareas
+  de onboarding. El archivo jira-map.json conserva mappings históricos de
+  otra sincronización, por lo que no se puede reutilizar a ciegas. También se
+  revisó reducto-out/*; contiene graph.html y graph.json, sin credenciales ni
+  configuración de Jira.
+why_uncertain: >
+  La migración implica guardar y renovar credenciales OAuth, intercambiar datos
+  con Atlassian y volver a validar una sincronización con escrituras externas.
+  Un error de autenticación o de mapping podría actualizar tarjetas equivocadas
+  o duplicar trabajo. Además, el gate aprobado de sincronización autoriza el
+  mecanismo anterior basado en API Token, no la implementación de OAuth 3LO ni
+  la migración del estado persistido. Se requiere revisión humana del diseño,
+  de las preguntas abiertas y del primer dry-run antes de cualquier escritura
+  real.
+options_considered:
+  - option: "Volver a habilitar API tokens"
+    decision: descartada
+    reason: "La política de administración de TSOFT bloquea los tokens Jira para esta cuenta."
+  - option: "Invocar el MCP de Atlassian directamente desde cada operación del agente"
+    decision: descartada como mecanismo principal
+    reason: >
+      Depende de que exista MCP en cada asistente, no deja una credencial ni
+      estado de mapping utilizable por el backend y vuelve no determinista el
+      hook automático; puede seguir usándose para consultas ad hoc.
+  - option: "Sincronización manual mediante exportación/importación"
+    decision: descartada
+    reason: "No cumple la sincronización automática de tasks.md ni conserva idempotencia."
+  - option: "OAuth 2.0 Authorization Code / 3LO en integrations/jira"
+    decision: recomendada
+    reason: >
+      Mantiene el cliente REST y el motor determinista ya aprobados, elimina la
+      dependencia de API tokens y permite que cualquier asistente ejecute el
+      mismo CLI sin depender de una sesión MCP interactiva.
+affected_nodes:
+  - "integrations/jira"
+  - "tests/integrations/test_jira_sync.py"
+  - "integrations/README.md"
+  - ".agents/graph/sessions/jira-map.json"
+  - ".agents/graph/sessions/tasks.md"
+  - ".agents/graph/sessions/progress.md"
+  - "community/integrations"
+data_leaving_the_machine:
+  - "Se mantiene el contrato existente: título, ID estable, metadata de la tarea, descripción, notas y líneas de progress.md que mencionan el ID."
+  - "No se envían código fuente, knowledge/, history/, .env ni tokens."
+  - "El client secret, access token y refresh token nunca forman parte de respuestas, snapshots, frontend, stdout, stderr ni logs."
+decisions:
+  source_of_truth: "tasks.md sigue siendo la fuente de verdad; Jira continúa siendo espejo y fuente de avisos."
+  auth: "OAuth 2.0 Authorization Code / 3LO para el backend de VERA; el MCP de Codex no se reutiliza como almacén de credenciales."
+  api: "Para OAuth se usa la API Atlassian con cloud ID y endpoint ex/jira; no se envía Basic auth."
+  storage: "Los secretos se leen de variables de entorno o .env ignorado por Git; los access tokens viven en memoria y los refresh tokens se escriben de forma atómica solo en el almacenamiento local elegido."
+  onboarding: "No se modifican ni borran VERA-1 a VERA-8; solo se sincronizan issues identificados por labels graph-* o creados por el motor."
+  mapping: "El mapping histórico no se aplica al sitio nuevo sin verificación; se conserva una copia de respaldo y el primer dry-run debe demostrar qué issues se reutilizan o crean."
+scope:
+  - "Agregar configuración OAuth con client ID, client secret, callback local, cloud ID y refresh token sin exponer secretos."
+  - "Agregar flujo de login local con state y autorización de Atlassian, intercambio de código y renovación de access token."
+  - "Adaptar JiraClient para Bearer OAuth contra la API Atlassian y conservar las operaciones actuales de lectura y escritura."
+  - "Mantener pull, push, estados por categoría, comentarios, responsables, subtareas, hook, locks e idempotencia."
+  - "Agregar diagnóstico claro para OAuth no configurado, consentimiento pendiente, refresh token inválido y permisos insuficientes."
+  - "Reconciliar jira-map.json sin borrar issues ni tareas y aislar mappings que no correspondan al sitio nuevo."
+  - "Actualizar documentación, tests sin red y contratos de errores/redacción de secretos."
+  - "Ejecutar primero --check y --dry-run contra VERA; la sincronización real queda separada y requiere revisión humana del resultado."
+out_of_scope:
+  - "Crear, modificar o borrar el proyecto Jira VERA."
+  - "Borrar o modificar las tareas de onboarding VERA-1 a VERA-8."
+  - "Usar Jira como fuente de verdad o sobrescribir automáticamente el estado local."
+  - "Implementar un servidor MCP propio o depender de Codex para ejecutar el hook."
+  - "Migrar o recuperar el API token bloqueado."
+  - "Sincronizar proyectos Jira distintos de JIRA_PROJECT_KEY=VERA."
+  - "Enviar código fuente, knowledge, history o secretos a Jira."
+questions:
+  - "¿Confirmás que se puede crear una integración OAuth 2.0 3LO en Atlassian Developer Console para VERA y configurar un callback local?"
+  - "¿Aceptás guardar client secret y refresh token solo en .env ignorado por Git/variables de entorno, sin usar un gestor de credenciales del sistema?"
+  - "¿Confirmás conservar VERA-1 a VERA-8 como onboarding y sincronizar únicamente las tareas del backlog que tengan identidad graph-*?"
+  - "¿La primera sincronización debe incluir también las tareas históricas completadas (`--backfill`) o solo pendientes/en curso?"
+acceptance:
+  - "Cuando OAuth no está configurado → `py -3 -m integrations.jira --check` explica qué variable o paso falta sin intentar escribir en Jira."
+  - "Cuando el usuario completa el login OAuth → VERA obtiene y conserva un refresh token local sin imprimir tokens ni secretos."
+  - "Cuando el access token expira → VERA lo renueva y, si Atlassian rota el refresh token, lo persiste de forma atómica."
+  - "Cuando se ejecuta `--check` contra one-atlas-csoh.atlassian.net y VERA → la autenticación, proyecto, tipo y categorías de estado se validan sin API token."
+  - "Cuando se ejecuta `--dry-run` → muestra el plan de creación/actualización/transición y no escribe en Jira, tasks.md ni jira-map.json."
+  - "Cuando se ejecuta la sincronización dos veces → la segunda no duplica issues, comentarios, asignaciones ni subtareas."
+  - "Cuando jira-map.json contiene mappings históricos que no existen en el sitio nuevo → el sync no actualiza VERA-1 a VERA-8 por coincidencia de clave y deja evidencia del tratamiento."
+  - "Cuando se modifica tasks.md → el hook conserva el comportamiento no bloqueante y sincroniza con OAuth, sin romper el parser ni el ciclo #task/#run/#done."
+  - "Cuando ocurre un error HTTP, OAuth o Jira → el mensaje no contiene client secret, access token, refresh token ni encabezados Authorization."
+  - "Cuando se ejecutan los tests de integración sin red → se cubren login/intercambio, renovación, rotación, redacción de secretos, dry-run e idempotencia; la suite existente sigue pasando."
+rollback:
+  - "Desactivar `JIRA_SYNC_ENABLED=false` sin borrar issues ni tareas."
+  - "Conservar el mapping anterior como respaldo antes de cualquier rebootstrap."
+  - "Mantener temporalmente el código API Token solo como compatibilidad explícita, pero no activarlo contra el sitio nuevo mientras la política lo bloquee."
+  - "Revertir únicamente los cambios locales del gate aprobado; no eliminar datos remotos automáticamente."
+execution_plan:
+  - "Responder las preguntas abiertas y completar las decisiones en el gate."
+  - "Implementar configuración, login, callback, refresh y cliente REST OAuth bajo este gate aprobado."
+  - "Agregar tests sin red y actualizar documentación."
+  - "Ejecutar verificaciones locales y `--check` contra VERA."
+  - "Respaldar y reconciliar jira-map.json, ejecutar `--dry-run` y mostrar el plan."
+  - "Esperar revisión humana del dry-run antes de la primera escritura real."
+  - "Ejecutar la sincronización real solo con confirmación explícita y registrar el resultado en progress.md, history/ y knowledge/."

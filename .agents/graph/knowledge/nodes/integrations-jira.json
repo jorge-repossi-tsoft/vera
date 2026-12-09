@@ -5,6 +5,10 @@
   "path": "integrations/jira/, tests/integrations/test_jira_sync.py, .agents/graph/sessions/jira-map.json, .agents/graph/templates/task-template.md",
   "summary": "Sincronización entre el backlog GRAPH (tasks.md) y Jira Cloud: espejo de tareas en el espacio VERA y lectura del tablero hacia el backlog.",
   "facts": [
+    "La autenticacion soporta API Token historico y OAuth 2.0 Authorization Code / 3LO; OAuth usa api.atlassian.com/ex/jira/<cloud-id>, renueva access tokens y persiste rotaciones del refresh token de forma atomica.",
+    "El login OAuth local usa un callback en 127.0.0.1, descubre el cloud ID del sitio configurado y no reutiliza la sesion MCP interactiva de Codex como credencial del proceso Python.",
+    "Cuando jira-map.json no tiene sitio o pertenece a otro sitio, la sincronizacion OAuth se detiene; --reinitialize-site crea un respaldo local y reinicia solo el mapping del proyecto.",
+    "La primera sincronizacion contra un sitio nuevo requiere --check, --dry-run y revision humana antes de escribir issues.",
     "tasks.md es la fuente de verdad y el backlog local manda: Jira es un espejo y una fuente de avisos, nunca cambia el estado local.",
     "Cada sincronización tiene dos fases: lectura del tablero (pull) y escritura del espejo (push).",
     "Pull: una búsqueda JQL paginada (assignee/reporter = currentUser() o project = VERA AND labels = graph). Una tarjeta movida a mano genera una única nota 'Jira: …' en la tarea. Los issues a nombre del usuario que no están en el backlog se importan con ID estable y origin: jira.",
@@ -34,6 +38,6 @@
   "referenced_by": [],
   "history": {
     "last_updated": "2026-12-04",
-    "reason": "T-20261204-002, -003, -004, -007 (gate d9145787) y -008 (gate beb87bbe)"
+    "reason": "T-20261204-002, -003, -004, -007 (gate d9145787), -008 (gate beb87bbe) y migración OAuth (gate 17744d10)"
   }
 }

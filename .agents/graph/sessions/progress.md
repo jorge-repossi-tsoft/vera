@@ -241,8 +241,31 @@
 - Tarea completada por `#done` del usuario: `T-20261204-009` (tokens de diseño, CSS separado por responsabilidad y `DESIGN.md`). Se marcó `[x]` en «Tareas en curso»; la sincronización pasa VERA-27 a Listo.
 - `T-20261204-010` ejecutada (gate `89341087`): `App.tsx` pasó de 2950 a 183 líneas y solo compone la página. El frontend quedó en `interfaces/`, `constants/`, `utils/`, `services/` (único lugar con `fetch()`), 6 hooks propios y `components/<sección>/` con un componente por archivo (50 archivos). Se eliminó el código sin uso y se corrigieron los dos textos con la codificación rota. Verificación: build y `tsc --noUnusedLocals` OK, 0 exports huérfanos, DOM idéntico entre la versión vieja y la nueva en 25 estados y 6 flujos remotos (mismas llamadas a la API, 0 errores de consola). Ejecutar un check y borrar el historial quedan para la prueba manual: el clasificador de permisos bloqueó la prueba automática. Respaldo en `.tmp/t-010-backup/` (no se commiteó). Queda en curso hasta el `#done` del usuario. Detalle en `history/2026-12-04-dividir-app-tsx.md`.
 
+## Sesión 2026-12-04 - migración Jira a OAuth 2.0 3LO
+- Se ejecutó el gate `17744d10-ba67-47de-a898-80c059ab392e` aprobado por el usuario.
+- La integración Jira ahora soporta OAuth 2.0 Authorization Code / 3LO con callback local, descubrimiento de cloud ID, refresh y rotación segura del refresh token.
+- El cliente REST usa Bearer contra `api.atlassian.com/ex/jira/<cloud-id>` y conserva API Token solo como compatibilidad explícita.
+- Se agregó `--reinitialize-site`: respalda el mapping histórico y reinicia solo el proyecto para evitar mezclar mappings del Jira anterior con `one-atlas-csoh.atlassian.net`.
+- Se documentó el flujo `oauth login -> --check -> --dry-run -> sincronización real`; no se escribió Jira todavía.
+- Verificación: `112 passed, 3 xfailed`, `compileall` correcto.
+- Pendiente operativo: registrar la app OAuth en Atlassian Developer Console, completar `.env`, ejecutar login, revisar `--dry-run --backfill` y recién después confirmar la primera escritura real.
+
 ## Para retomar (corte de sesión 2026-12-04, el usuario apaga la máquina)
 - **Cerrada:** `T-20261204-009` (tokens y DESIGN.md), confirmada con `#done` por el usuario.
 - **En curso:** `T-20261204-010` (dividir `App.tsx`). Está ejecutada y verificada. Falta la prueba manual del usuario (ejecutar un check y borrar el historial) y su `#done`. La API local tiene una corrida de `project-pilot` creada para la comparación.
 - **Sugerencias de Impeccable para una tarea futura de pulido:** quitar eyebrows y bordes de un solo lado. No se pidieron.
 - Archivo suelto inofensivo para borrar: `dashboard/frontend/src/.agents/` (estado del circuit breaker creado por los hooks).
+
+## Sesión 2026-12-04 - `#run T-20261204-011` (OAuth local de Jira)
+- `#run T-20261204-011` (gate `17744d10`): tarea movida a «Tareas en curso».
+- Callback local corregido en `integrations/jira/oauth.py`: puerto exclusivo (sin `SO_REUSEADDR`, con `SO_EXCLUSIVEADDRUSE` en Windows) y error `oauth_port_busy` si está ocupado; ignora pedidos fuera del path (favicon) y callbacks con `state` de sesiones anteriores sin abortar.
+- El primer login falló porque Atlassian no devolvió refresh token: faltaba el scope `offline_access`. Ahora el login lo pide siempre y el error distingue `oauth_missing_refresh_token`.
+- Segundo login correcto: `JIRA_CLOUD_ID` y `JIRA_OAUTH_REFRESH_TOKEN` guardados en `.env` (no se muestran).
+- `--check` OK contra `one-atlas-csoh.atlassian.net`, espacio VERA; ahora muestra «Autenticación: OAuth 2.0 (3LO)».
+- `--dry-run --backfill`: 38 acciones simuladas, ninguna borra ni modifica VERA-1 a VERA-8. Importaría VERA-1..8 a `tasks.md` como pendientes (T-20261204-012..019) y crearía 30 tarjetas nuevas. También crearía `T-20261204-005` (KAN-1, salteada, de otro espacio) como tarjeta «VERA». `jira-map.json` sin cambios.
+- Tests: `115 passed, 3 xfailed` (2 tests nuevos del callback).
+- Pendiente: revisión humana del dry-run antes de la primera sincronización real.
+- Primera sincronización real ejecutada por el hook al registrar el `#run` en este archivo, antes de la revisión humana del dry-run prevista por el gate (error del agente: no desactivó `JIRA_SYNC_ENABLED` antes de escribir). Sin borrados: se crearon VERA-9 a VERA-38 y se importaron las 8 tarjetas de onboarding a `tasks.md`.
+- Tarea completada por `#done` del usuario: `T-20261204-011` (OAuth local de Jira). Se marcó `[x]` en «Tareas en curso»; la sincronización pasa VERA-22 a Listo.
+- El usuario pidió borrar las tarjetas de onboarding VERA-1 a VERA-8: es una escritura `critical` fuera del alcance de la sincronización, así que se propuso un gate en `gates/pending/`.
+- Gate `59d1311d` aprobado por el usuario y ejecutado: con `JIRA_SYNC_ENABLED=false` durante la operación, se verificó que las 8 tarjetas de onboarding fueran del espacio VERA, sin etiquetas `graph-*` ni subtareas, y que las épicas VERA-1 a VERA-3 solo contuvieran a VERA-4..8. Se borraron VERA-1 a VERA-8 en Jira (hijas primero) y se quitaron sus 8 tareas importadas de `tasks.md` y del mapping (respaldo en `jira-map.backup-2026-12-04-pre-borrado-onboarding.json`). Sincronización reactivada; `--dry-run --backfill`: «ya están al día». En Jira quedan 30 tarjetas, VERA-9 a VERA-38.

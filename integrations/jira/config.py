@@ -13,7 +13,15 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = PROJECT_ROOT / ".env"
-REQUIRED_VARS = ("JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN", "JIRA_PROJECT_KEY")
+API_TOKEN_REQUIRED_VARS = ("JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN", "JIRA_PROJECT_KEY")
+OAUTH_REQUIRED_VARS = (
+    "JIRA_BASE_URL",
+    "JIRA_PROJECT_KEY",
+    "JIRA_CLOUD_ID",
+    "JIRA_OAUTH_CLIENT_ID",
+    "JIRA_OAUTH_CLIENT_SECRET",
+    "JIRA_OAUTH_REFRESH_TOKEN",
+)
 STATUS_VARS = (("new", "JIRA_STATUS_TODO"), ("indeterminate", "JIRA_STATUS_IN_PROGRESS"), ("done", "JIRA_STATUS_DONE"))
 _TRUE = {"1", "true", "yes", "y", "si", "sí", "on"}
 _FALSE = {"0", "false", "no", "n", "off"}
@@ -73,6 +81,13 @@ class JiraConfig:
     enabled: bool = True
     sync_progress: bool = True
     sync_pull: bool = True
+    auth_mode: str = "api_token"
+    cloud_id: str = ""
+    oauth_client_id: str = field(default="", repr=False)
+    oauth_client_secret: str = field(default="", repr=False)
+    oauth_refresh_token: str = field(default="", repr=False)
+    oauth_redirect_uri: str = "http://127.0.0.1:8765/oauth/callback"
+    oauth_scopes: tuple[str, ...] = ()
 
     @property
     def missing(self) -> list[str]:
@@ -81,12 +96,22 @@ class JiraConfig:
             "JIRA_EMAIL": self.email,
             "JIRA_API_TOKEN": self.api_token,
             "JIRA_PROJECT_KEY": self.project_key,
+            "JIRA_CLOUD_ID": self.cloud_id,
+            "JIRA_OAUTH_CLIENT_ID": self.oauth_client_id,
+            "JIRA_OAUTH_CLIENT_SECRET": self.oauth_client_secret,
+            "JIRA_OAUTH_REFRESH_TOKEN": self.oauth_refresh_token,
         }
-        return [name for name in REQUIRED_VARS if not values[name]]
+        required = OAUTH_REQUIRED_VARS if self.auth_mode == "oauth" else API_TOKEN_REQUIRED_VARS
+        return [name for name in required if not values[name]]
 
     @property
     def configured(self) -> bool:
         return not self.missing
+
+    @property
+    def oauth_login_configured(self) -> bool:
+        """Indica si se puede iniciar el login aunque aún no exista refresh token."""
+        return bool(self.base_url and self.oauth_client_id and self.oauth_client_secret and self.oauth_redirect_uri)
 
     @classmethod
     def load(cls, env_file: Path | None = None) -> "JiraConfig":
@@ -98,6 +123,11 @@ class JiraConfig:
                 value = file_values.get(name)
             return value.strip() if value and value.strip() else None
 
+        auth_mode = (get("JIRA_AUTH_MODE") or "").lower()
+        if auth_mode not in {"api_token", "oauth"}:
+            auth_mode = "oauth" if get("JIRA_OAUTH_REFRESH_TOKEN") else "api_token"
+        scope_text = get("JIRA_OAUTH_SCOPES") or "read:jira-user read:jira-work write:jira-work"
+        oauth_scopes = tuple(item for item in scope_text.replace(",", " ").split() if item)
         status_names = {category: name for category, var in STATUS_VARS if (name := get(var))}
         return cls(
             base_url=normalize_base_url(get("JIRA_BASE_URL") or ""),
@@ -109,4 +139,11 @@ class JiraConfig:
             enabled=_flag(get("JIRA_SYNC_ENABLED"), True),
             sync_progress=_flag(get("JIRA_SYNC_PROGRESS"), True),
             sync_pull=_flag(get("JIRA_SYNC_PULL"), True),
+            auth_mode=auth_mode,
+            cloud_id=get("JIRA_CLOUD_ID") or "",
+            oauth_client_id=get("JIRA_OAUTH_CLIENT_ID") or "",
+            oauth_client_secret=get("JIRA_OAUTH_CLIENT_SECRET") or "",
+            oauth_refresh_token=get("JIRA_OAUTH_REFRESH_TOKEN") or "",
+            oauth_redirect_uri=get("JIRA_OAUTH_REDIRECT_URI") or "http://127.0.0.1:8765/oauth/callback",
+            oauth_scopes=oauth_scopes,
         )

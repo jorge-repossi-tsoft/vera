@@ -40,9 +40,21 @@ No guardar tokens en el frontend, snapshots, informes, logs ni archivos versiona
 
 ```env
 JIRA_BASE_URL=https://<sitio>.atlassian.net
+JIRA_PROJECT_KEY=VERA
+
+# Opcion recomendada cuando TSOFT bloquea API tokens
+JIRA_AUTH_MODE=oauth
+JIRA_CLOUD_ID=<cloud id que devuelve el login OAuth>
+JIRA_OAUTH_CLIENT_ID=<client id de Atlassian Developer Console>
+JIRA_OAUTH_CLIENT_SECRET=<client secret local>
+JIRA_OAUTH_REDIRECT_URI=http://127.0.0.1:8765/oauth/callback
+JIRA_OAUTH_REFRESH_TOKEN=<lo escribe el login OAuth; no lo compartas>
+
+# Scopes por defecto: read:jira-user read:jira-work write:jira-work
+
+# Compatibilidad anterior; no usar si JIRA_AUTH_MODE=oauth
 JIRA_EMAIL=<email de la cuenta Atlassian>
 JIRA_API_TOKEN=<token de https://id.atlassian.com/manage-profile/security/api-tokens>
-JIRA_PROJECT_KEY=VERA
 # Opcionales
 JIRA_SYNC_ENABLED=true        # false apaga todo; el hook queda inerte
 JIRA_SYNC_PROGRESS=true       # false: no sube líneas de progress.md como comentarios
@@ -57,7 +69,32 @@ py -3 -m integrations.jira --dry-run    # qué haría, sin escribir nada
 py -3 -m integrations.jira              # sincroniza
 py -3 -m integrations.jira --backfill   # incluye también las tareas cerradas antes de la primera sincronización
 py -3 -m integrations.jira --task T-20261204-002
+py -3 -m integrations.jira.oauth login  # autoriza OAuth 3LO y guarda el refresh token local
 ```
+
+### OAuth 2.0 3LO
+
+La integracion OAuth necesita una integracion `OAuth 2.0` creada en Atlassian
+Developer Console con el callback exacto configurado en
+`JIRA_OAUTH_REDIRECT_URI`. El login abre el consentimiento de Atlassian en el
+navegador, recibe el codigo en `127.0.0.1`, descubre el cloud ID del sitio
+configurado y guarda el refresh token unicamente en el `.env` local ignorado
+por Git. Los access tokens se mantienen en memoria y se renuevan cuando
+caducan; si Atlassian rota el refresh token, se reemplaza de forma atomica.
+
+Para configurar un sitio nuevo:
+
+1. Carga el client ID y client secret en `.env`, junto con `JIRA_BASE_URL` y
+   `JIRA_PROJECT_KEY=VERA`.
+2. Ejecuta `py -3 -m integrations.jira.oauth login` y completa el consentimiento.
+3. Ejecuta `py -3 -m integrations.jira --check`.
+4. Ejecuta `py -3 -m integrations.jira --dry-run --backfill` y revisa el plan.
+5. La primera sincronizacion real requiere confirmacion humana despues de
+   revisar ese dry-run.
+
+El MCP de Atlassian de Codex sirve para consultas interactivas, pero no se usa
+como almacen de credenciales del hook ni del proceso Python. `tasks.md` sigue
+siendo la fuente de verdad y Jira el espejo.
 
 ## Qué se sincroniza
 
