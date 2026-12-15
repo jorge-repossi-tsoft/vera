@@ -34,25 +34,41 @@ No guardar tokens en el frontend, snapshots, informes, logs ni archivos versiona
 
 # Jira: espejo del backlog GRAPH
 
-La lógica reutilizable vive en `plugins/jira_sync/`. `integrations/jira/` queda
-como una capa de compatibilidad para VERA y conserva el flujo GRAPH existente.
-Un proyecto nuevo puede instalar el paquete y usar JSON u otro adaptador sin
-tener `.agents/graph`; GRAPH es opcional.
+VERA consume el paquete instalable `jira-sync` (versión mínima `0.6.0`).
+`integrations/jira/` conserva la entrada y los flags históricos de VERA, pero
+el CLI delega al motor neutral del paquete. El código de `plugins/jira_sync/`
+queda aislado como compatibilidad durante la migración y no es el motor usado
+por el comando.
 
 ```powershell
-py -3 -m pip install ./plugins/jira_sync
-py -3 -m plugins.jira_sync --check
-py -3 -m plugins.jira_sync --dry-run --backfill
+py -3 -m pip install --editable C:\Telefonica\jira-sync
+py -3 -m pip install --editable .\plugins\jira_sync
+py -3 -m integrations.jira --check
+py -3 -m integrations.jira --dry-run --backfill
 ```
 
-La API pública es `JiraPlugin`, `BacklogAdapter` y `CardProvider`. Para agregar
-otro formato se implementa `BacklogAdapter`; para otro sistema de tarjetas se
-implementa `CardProvider`. La documentación y los ejemplos están en
-`plugins/jira_sync/README.md`.
+Para una instalación distribuida, el paquete `jira-sync` debe estar disponible
+en el registro configurado para VERA. No se usa `PYTHONPATH` ni una importación
+por ruta oculta.
 
 `integrations/jira/` copia `.agents/graph/sessions/tasks.md` a un espacio de Jira Cloud. El original es `tasks.md` y Jira se actualiza a partir de él. Gate: `.agents/graph/gates/approved/2026-12-04-jira-task-sync.yml`.
 
 ## Configuración (`.env`, nunca en el chat ni en archivos versionados)
+
+### Migración Fase 11
+
+Durante la migración se conserva sin reescribir el mapping histórico
+`.agents/graph/sessions/jira-map.json`. El paquete nuevo usa
+`.jira-sync/mapping.json`, ignorado por Git, y reconoce los labels históricos
+`graph-T-...` además de los nuevos `jira-sync-t-...`; así puede enlazar cards
+existentes sin duplicarlas. La primera prueba real debe ser siempre:
+
+```powershell
+py -3 -m integrations.jira --check
+py -3 -m integrations.jira --dry-run --backfill
+```
+
+No ejecutar el comando sin `--dry-run` hasta revisar ese plan.
 
 ```env
 JIRA_BASE_URL=https://<sitio>.atlassian.net

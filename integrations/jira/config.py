@@ -1,3 +1,7 @@
 """Compatibilidad: la configuración Jira vive en el plugin reusable."""
 
-from plugins.jira_sync.config import *  # noqa: F401,F403
+import sys
+
+from plugins.jira_sync import config as _legacy
+
+sys.modules[__name__] = _legacy

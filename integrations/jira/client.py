@@ -1,3 +1,7 @@
 """Compatibilidad: el cliente Jira vive en el plugin reusable."""
 
-from plugins.jira_sync.client import *  # noqa: F401,F403
+import sys
+
+from plugins.jira_sync import client as _legacy
+
+sys.modules[__name__] = _legacy

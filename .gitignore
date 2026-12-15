@@ -59,6 +59,7 @@ playwright-report/
 playwright/.cache/
 
 # VERA runtime data
+.jira-sync/
 dashboard/data/uploads/
 dashboard/data/dashboard.json
 dashboard/data/remote-analysis.json
