@@ -337,11 +337,14 @@
             "progress:28aebb7fac2afdd3",
             "progress:91e60010fca9ffd0",
             "progress:09a46e72c6cbe250",
-            "progress:b64647ca33208820"
+            "progress:b64647ca33208820",
+            "progress:ef9f9da7eb7e51ac",
+            "progress:2591423ce893496f",
+            "progress:70dd47c98f3367bb"
           ],
           "content": "eb52aaf6a07f5b89",
           "key": "VERA-23",
-          "state": "in_progress"
+          "state": "done"
         },
         "T-20261204-011": {
           "assignee": "712020:1cb4ba73-aa7c-41a1-8149-45435a4e3c0a",
@@ -354,6 +357,16 @@
           "content": "b1fba025812af24a",
           "key": "VERA-22",
           "state": "done"
+        },
+        "T-20261209-001": {
+          "assignee": "712020:1cb4ba73-aa7c-41a1-8149-45435a4e3c0a",
+          "assignee_spec": "jo.repossi@gmail.com",
+          "comments": [
+            "progress:43dd036fa50e948b"
+          ],
+          "content": "5721aed066726367",
+          "key": "VERA-39",
+          "state": "in_progress"
         }
       },
       "site": "https://one-atlas-csoh.atlassian.net"

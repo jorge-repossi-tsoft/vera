@@ -34,6 +34,22 @@ No guardar tokens en el frontend, snapshots, informes, logs ni archivos versiona
 
 # Jira: espejo del backlog GRAPH
 
+La lógica reutilizable vive en `plugins/jira_sync/`. `integrations/jira/` queda
+como una capa de compatibilidad para VERA y conserva el flujo GRAPH existente.
+Un proyecto nuevo puede instalar el paquete y usar JSON u otro adaptador sin
+tener `.agents/graph`; GRAPH es opcional.
+
+```powershell
+py -3 -m pip install ./plugins/jira_sync
+py -3 -m plugins.jira_sync --check
+py -3 -m plugins.jira_sync --dry-run --backfill
+```
+
+La API pública es `JiraPlugin`, `BacklogAdapter` y `CardProvider`. Para agregar
+otro formato se implementa `BacklogAdapter`; para otro sistema de tarjetas se
+implementa `CardProvider`. La documentación y los ejemplos están en
+`plugins/jira_sync/README.md`.
+
 `integrations/jira/` copia `.agents/graph/sessions/tasks.md` a un espacio de Jira Cloud. El original es `tasks.md` y Jira se actualiza a partir de él. Gate: `.agents/graph/gates/approved/2026-12-04-jira-task-sync.yml`.
 
 ## Configuración (`.env`, nunca en el chat ni en archivos versionados)

@@ -133,6 +133,19 @@
     - original: tenemos un skill que te acomoda o redacta bien las tareas? para que queden más profesional y se entienda mejor lo que se requiere
 ### Tareas en curso
 - [ ] <tarea en progreso si aplica>
+- [ ] Extraer la integración de Jira a un plugin reutilizable
+    - id: T-20261209-001
+    - type: integration-jira-plugin
+    - gate: 680d512c-8ff9-4a03-bf47-ceb6c12f4a4c
+    - assignee: jo.repossi@gmail.com
+    - context: La lógica de autenticación OAuth, generación y actualización de cards, sincronización del backlog, estados, responsables, comentarios, mapeos, backfill, hooks y comandos Jira está acoplada a este proyecto VERA y a su estructura .agents/graph.
+    - goal: Disponer de un plugin reutilizable que encapsule el proceso relacionado con Jira y permita usarlo en otros proyectos sin copiar la implementación específica de VERA.
+    - scope: Identificar las responsabilidades actuales relacionadas con Jira | Extraer un núcleo independiente de GRAPH con interfaz de configuración por proyecto | Entregar el plugin como integración para Codex/GRAPH y como paquete Python instalable | Mantener generación y actualización de cards, estados, responsables, comentarios, mapeos, backfill, autenticación y comandos | Agregar adaptadores para GRAPH, otros formatos de backlog y otros proveedores | Adaptar VERA para consumir el plugin | Agregar documentación y tests de uso en VERA y de reutilización en otro proyecto
+    - out_of_scope: Cambiar el modelo de trabajo de cada proveedor | Rediseñar el backlog GRAPH de VERA | Forzar el uso de GRAPH en proyectos que no lo utilizan
+    - decisions: El plugin debe funcionar como integración de Codex/GRAPH y como paquete Python instalable | El núcleo debe poder usarse sin GRAPH | GRAPH se ofrece como integración opcional y documenta el uso de tasks.md y progress.md | Se soportan Jira Cloud y otros formatos o proveedores mediante adaptadores | OAuth es el mecanismo principal y API Token queda solo como compatibilidad
+    - acceptance: Cuando configuro el plugin en un proyecto nuevo sin GRAPH → puede autenticarse contra Jira y crear o actualizar cards usando el adaptador configurado | Cuando configuro la integración GRAPH → usa tasks.md como fuente de tareas y progress.md para registrar conclusiones, y la documentación explica ese modo | Cuando configuro otro formato o proveedor → el adaptador traduce las operaciones de cards sin código específico de VERA | Cuando se ejecuta el backfill → respeta mapeos, estados, responsables y reglas de no borrado configuradas | Cuando ejecuto la suite del plugin y VERA → las pruebas pasan y la integración existente conserva su comportamiento | Cuando leo la documentación → están definidos instalación, configuración, comandos, permisos, adaptadores y extensión para otro proyecto
+    - questions: Ninguna
+    - original: pasar todo el proceso que realiza para generar las card en jira y los cambios y todo lo relacionado con JIRA a un plugin para poder utilizarlo en cualquier proyecto que no sea unicamente este.
 - [x] Completar la integración OAuth local de Jira para VERA
     - id: T-20261204-011
     - type: integration-jira
@@ -145,7 +158,7 @@
     - acceptance: Cuando ejecuto el login OAuth con una sesión nueva y autorizo el sitio VERA → el proceso termina sin error y guarda JIRA_CLOUD_ID y JIRA_OAUTH_REFRESH_TOKEN | Cuando ejecuto integrations.jira --check → indica que Jira está configurado en modo OAuth | Cuando ejecuto la sincronización con --dry-run --backfill → muestra el plan de reconciliación sin escribir en Jira | Cuando reviso el plan → no propone borrar los issues existentes VERA-1 a VERA-8
     - questions: Ninguna
     - original: Dejame una tarea para retomar más tarde lo que se tiene que hacer claramente con la integración OAuth/MCP de Jira.
-- [ ] Dividir App.tsx en componentes, hooks, interfaces y servicios con una arquitectura por carpetas
+- [x] Dividir App.tsx en componentes, hooks, interfaces y servicios con una arquitectura por carpetas
     - id: T-20261204-010
     - type: frontend-architecture
     - requires: T-20261204-009

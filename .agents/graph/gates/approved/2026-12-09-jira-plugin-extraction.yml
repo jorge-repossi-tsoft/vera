@@ -1,0 +1,86 @@
+proposal_id: 680d512c-8ff9-4a03-bf47-ceb6c12f4a4c
+task_id: T-20261209-001
+severity: high
+title: "Extraer la integración de Jira a un plugin reutilizable"
+status: pending_human_approval
+what_was_tried: >
+  VERA ya tiene una integración Jira bajo integrations/jira que concentra
+  autenticación OAuth 2.0, cliente REST, creación y actualización de issues,
+  estados, responsables, comentarios, subtareas, mapeos, backfill, hooks,
+  comandos y sincronización de tasks.md. La implementación actual está
+  acoplada al backlog GRAPH y a la estructura de este repositorio. La tarea
+  T-20261209-001 solicita extraer ese comportamiento a un plugin utilizable
+  como integración Codex/GRAPH y como paquete Python instalable, con GRAPH
+  opcional y adaptadores para otros formatos y proveedores.
+why_uncertain: >
+  La extracción puede alterar contratos de autenticación, persistencia de
+  mappings, estados, asignación y sincronización. Además, una ejecución
+  accidental del hook o de un backfill podría producir escrituras externas en
+  Jira. Se necesita revisar la separación entre núcleo, adaptadores y VERA
+  antes de modificar código; la primera validación debe ser sin escrituras
+  reales.
+options_considered:
+  - option: "Mantener toda la lógica dentro de VERA"
+    decision: descartada
+    reason: "No permite reutilizar la integración en otros proyectos sin copiar código específico."
+  - option: "Extraer solo un paquete Python"
+    decision: descartada
+    reason: "No cubre el uso como integración de Codex/GRAPH solicitado por el usuario."
+  - option: "Extraer núcleo independiente, paquete Python, integración Codex/GRAPH y adaptadores"
+    decision: recomendada
+    reason: >
+      Permite usar el plugin sin GRAPH, integrar tasks.md y progress.md de forma
+      opcional y extender formatos o proveedores sin volver a acoplar VERA.
+affected_nodes:
+  - "integrations/jira"
+  - "tests/integrations"
+  - "integrations/README.md"
+  - ".agents/graph/knowledge/nodes/integrations-jira.json"
+  - ".agents/graph/sessions/tasks.md"
+  - ".agents/graph/sessions/progress.md"
+data_leaving_the_machine:
+  - "Durante la implementación y las pruebas no se envía código fuente, knowledge, history ni secretos a servicios externos."
+  - "Las pruebas de adaptadores y sincronización usan dobles/mocks o dry-run."
+  - "Cualquier credencial OAuth permanece en .env/variables de entorno y nunca se incorpora al paquete, logs ni documentación."
+decisions:
+  delivery: "El resultado se entrega como integración de Codex/GRAPH y como paquete Python instalable."
+  architecture: "El núcleo funciona sin GRAPH; GRAPH es un adaptador opcional."
+  graph_adapter: "La integración GRAPH usa tasks.md como fuente de tareas y progress.md para registrar conclusiones, y documenta ese modo de uso."
+  extensibility: "Otros formatos de backlog y proveedores se incorporan mediante adaptadores con contratos explícitos; no se hardcodean en el núcleo."
+  auth: "OAuth 2.0 es el mecanismo principal; API Token queda solo como compatibilidad."
+  safety: "La extracción se valida sin escrituras reales en Jira; cualquier primera escritura externa queda fuera de este gate y requiere autorización específica."
+scope:
+  - "Auditar y separar responsabilidades del código Jira actual entre núcleo, adaptadores y entrada de proyecto."
+  - "Extraer un núcleo independiente de GRAPH con configuración por proyecto."
+  - "Convertir la integración Jira Cloud/OAuth existente en un adaptador del plugin."
+  - "Agregar la integración opcional con Codex/GRAPH para tasks.md, progress.md, hooks y comandos."
+  - "Definir contratos para otros formatos de backlog y proveedores, con implementaciones de prueba sin efectos externos."
+  - "Mantener generación/actualización de cards, estados, responsables, comentarios, subtareas, mappings, backfill y reglas de no borrado."
+  - "Adaptar VERA para consumir el plugin sin cambiar su comportamiento actual."
+  - "Agregar empaquetado Python, documentación, ejemplos y tests de instalación, configuración y adaptadores."
+out_of_scope:
+  - "Borrar, modificar masivamente o migrar issues existentes en Jira."
+  - "Ejecutar una primera sincronización real o backfill con escrituras externas."
+  - "Forzar el uso de GRAPH en proyectos que no lo utilizan."
+  - "Cambiar las reglas del patrón GRAPH o el contrato de tasks.md/progress.md."
+  - "Publicar el paquete en un registro externo."
+  - "Migrar a otro proveedor como parte de esta ejecución; solo se define y prueba el contrato de adaptadores."
+acceptance:
+  - "Cuando un proyecto sin GRAPH instala y configura el paquete → puede usar el núcleo y un adaptador para autenticarse y operar cards sin importar módulos de GRAPH."
+  - "Cuando VERA habilita el adaptador GRAPH → tasks.md sigue siendo fuente de tareas y progress.md conserva las conclusiones, sin duplicar la lógica Jira."
+  - "Cuando se configura un adaptador de otro formato o proveedor → el núcleo ejecuta las operaciones de cards mediante ese contrato, sin código específico de VERA."
+  - "Cuando se ejecuta un backfill en dry-run → muestra mappings, estados, responsables y acciones sin escribir ni borrar en Jira."
+  - "Cuando se ejecuta la suite de VERA y del plugin → las pruebas pasan y la integración existente conserva su comportamiento."
+  - "Cuando se instala el paquete en un proyecto de prueba → la documentación permite configurarlo, ejecutar sus comandos y extender un adaptador."
+  - "Cuando se inspecciona el paquete → no contiene secretos, dependencias obligatorias de GRAPH ni rutas hardcodeadas de VERA."
+rollback:
+  - "Conservar la implementación actual de VERA hasta validar la compatibilidad del plugin."
+  - "Desactivar el uso del plugin mediante configuración si falla una verificación."
+  - "No modificar mappings ni issues remotos durante esta ejecución."
+execution_plan:
+  - "Inventariar módulos, contratos y responsabilidades de integrations/jira y sus consumidores."
+  - "Diseñar la interfaz del núcleo y los adaptadores, separando la integración GRAPH."
+  - "Extraer el paquete y adaptar VERA con una capa de compatibilidad reversible."
+  - "Agregar empaquetado, documentación, ejemplos y tests sin red."
+  - "Ejecutar suite, instalación en un proyecto de prueba y dry-run sin escrituras."
+  - "Registrar cambios en knowledge, history y progress.md."

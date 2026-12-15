@@ -4,6 +4,10 @@
 - Se marcó como completada `T-20261204-006` mediante `#done`, sin ejecutar cambios.
 - La tarea ya tenía registrada su implementación y verificación previa; esta acción solo confirmó el cierre administrativo solicitado por el usuario.
 
+## Sesión 2026-12-15 - cierre de T-20261204-010
+- Tarea completada por `#done` del usuario: `T-20261204-010` (dividir `App.tsx` en componentes, hooks, interfaces y servicios).
+- Se marcó `[x]` en «Tareas en curso» y se dejó registrada la conclusión. La sincronización pasa VERA-23 a Listo.
+
 ## Sesion 2026-12-04 - ejecucion de Fase 11.1
 - Se aprobó el gate `4c5f7a9e-1d3b-4e68-8a21-6f0b2c9d7e14` y se ejecutó `T-20261204-001` como executor.
 - El contrato de benchmark ahora valida tipos y conserva fuente, unidades, métricas disponibles y valores faltantes sin inventarlos.
@@ -241,6 +245,17 @@
 - Tarea completada por `#done` del usuario: `T-20261204-009` (tokens de diseño, CSS separado por responsabilidad y `DESIGN.md`). Se marcó `[x]` en «Tareas en curso»; la sincronización pasa VERA-27 a Listo.
 - `T-20261204-010` ejecutada (gate `89341087`): `App.tsx` pasó de 2950 a 183 líneas y solo compone la página. El frontend quedó en `interfaces/`, `constants/`, `utils/`, `services/` (único lugar con `fetch()`), 6 hooks propios y `components/<sección>/` con un componente por archivo (50 archivos). Se eliminó el código sin uso y se corrigieron los dos textos con la codificación rota. Verificación: build y `tsc --noUnusedLocals` OK, 0 exports huérfanos, DOM idéntico entre la versión vieja y la nueva en 25 estados y 6 flujos remotos (mismas llamadas a la API, 0 errores de consola). Ejecutar un check y borrar el historial quedan para la prueba manual: el clasificador de permisos bloqueó la prueba automática. Respaldo en `.tmp/t-010-backup/` (no se commiteó). Queda en curso hasta el `#done` del usuario. Detalle en `history/2026-12-04-dividir-app-tsx.md`.
 
+## Sesión 2026-12-09 - `#run T-20261209-001` (plugin Jira reutilizable)
+
+- Se ejecutó el gate `680d512c-8ff9-4a03-bf47-ceb6c12f4a4c` aprobado por el usuario.
+- El motor Jira, OAuth/API token, mappings, estados, responsables, comentarios, subtareas, backfill y CLI se extrajeron a `plugins/jira_sync/`.
+- `integrations/jira/` queda como capa fina de compatibilidad para VERA; GRAPH es opcional mediante `GraphMarkdownAdapter` y `tasks.md`/`progress.md`.
+- Se agregó `JsonBacklogAdapter` y contratos `BacklogAdapter`/`CardProvider` para permitir otros formatos y proveedores sin rutas hardcodeadas de VERA.
+- Se agregó empaquetado Python, README, CLI independiente y tests de uso sin GRAPH. El wheel `vera_jira_sync-0.1.0` se construyó correctamente.
+- Verificación: `compileall`, smoke tests de adaptadores y dry-run sin escrituras; `plugins.jira_sync --check` confirmó OAuth contra el sitio real en solo lectura.
+- La suite pytest completa queda pendiente porque los intérpretes disponibles no tienen pytest instalado.
+- Detalle: `history/2026-12-09-jira-plugin-extraction.md`.
+
 ## Sesión 2026-12-04 - migración Jira a OAuth 2.0 3LO
 - Se ejecutó el gate `17744d10-ba67-47de-a898-80c059ab392e` aprobado por el usuario.
 - La integración Jira ahora soporta OAuth 2.0 Authorization Code / 3LO con callback local, descubrimiento de cloud ID, refresh y rotación segura del refresh token.
@@ -252,7 +267,7 @@
 
 ## Para retomar (corte de sesión 2026-12-04, el usuario apaga la máquina)
 - **Cerrada:** `T-20261204-009` (tokens y DESIGN.md), confirmada con `#done` por el usuario.
-- **En curso:** `T-20261204-010` (dividir `App.tsx`). Está ejecutada y verificada. Falta la prueba manual del usuario (ejecutar un check y borrar el historial) y su `#done`. La API local tiene una corrida de `project-pilot` creada para la comparación.
+- **Cerrada:** `T-20261204-010` (dividir `App.tsx`). Está ejecutada, verificada y confirmada con `#done` por el usuario.
 - **Sugerencias de Impeccable para una tarea futura de pulido:** quitar eyebrows y bordes de un solo lado. No se pidieron.
 - Archivo suelto inofensivo para borrar: `dashboard/frontend/src/.agents/` (estado del circuit breaker creado por los hooks).
 

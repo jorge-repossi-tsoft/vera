@@ -301,3 +301,8 @@ o un test verde como prueba de ausencia de bugs.
 - [Exportar y limpiar](dashboard/EXPORTS.md)
 - [Especificación de fases](prepare.md)
 - [Estado del proyecto](.agents/graph/sessions/progress.md)
+
+
+
+# Board route
+- https://one-atlas-csoh.atlassian.net/jira/software/projects/VERA/boards/179?filter=&groupBy=none -
